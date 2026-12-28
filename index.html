@@ -29,13 +29,14 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 </style></head><body>
 
 <style>
-#home{height:100%;background:var(--hc);color:var(--ho);display:flex;flex-direction:column;overflow:auto}
+#home{overscroll-behavior:none;height:100%;background:var(--hc);color:var(--ho);display:flex;flex-direction:column;overflow:auto}
 :root{--hc:var(--fill);--ho:var(--on)}:root.pal{--hc:var(--c1);--ho:var(--o1)}
 #home h1{text-align:center;font-weight:700;font-size:20px;letter-spacing:.04em;padding:clamp(8px,2.4vh,24px) 0 0;flex:none}
 .big{background:var(--fill);color:var(--on);border-radius:26px;flex-direction:column;gap:8px;font-size:15px;font-weight:700;padding:0 4px}.big svg{width:42px;height:42px;stroke-width:1.4}
 #b-cam{flex:1 1 170px;min-height:170px;background:none;color:inherit;border-radius:0;width:100%;padding:0;container-type:size}#b-cam:focus-visible{outline-offset:-6px;outline-color:currentColor}.ph button:focus-visible{outline-color:currentColor}
 #fr{position:relative;width:min(300px,78cqw,100cqh - 22px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;font-size:clamp(16px,7.4cqh,21px)}#fr .fm{position:absolute;inset:0;width:100%;height:100%;stroke-width:2.4}#fr .i:not(.fm){width:30%;height:auto;aspect-ratio:1;stroke-width:1.5}
 #base{flex:none;background:var(--bg);color:var(--ink);border-radius:34px 34px 0 0;padding:20px max(20px,(100% - 580px)/2) 8px;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px)}
+#base{position:relative;box-shadow:0 110px 0 var(--bg)}#base,#base *,#p-log,#logmain,#folder,#folder *,#find,#find *,#sheet .dt,#sheet .dt *{touch-action:none}.grab{position:absolute;left:50%;top:8px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line)}
 #two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#two .big{height:clamp(84px,17.5vh,150px)}
 .big svg .a{stroke:var(--mark,var(--acc))}
 #last{display:flex;align-items:center;border:1px solid var(--line);border-radius:16px;flex:none}#last-w{flex:1;justify-content:flex-start;text-align:left;gap:12px;min-height:50px;padding:4px 0 4px 14px}#last-w svg{color:var(--acc)}#last-w span{flex:1;font-size:15px;line-height:1.35}#last-w small{display:block;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#last-x{width:44px;padding:0;color:var(--sub)}
@@ -51,7 +52,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 <main id="home">
   <h1>QRノート</h1>
   <button class="big" id="b-cam"><span id="fr"><svg class="i fm" viewBox="0 0 100 100" aria-hidden="true"><path d="M2 21V13A11 11 0 0 1 13 2h8M79 2h8a11 11 0 0 1 11 11v8M98 79v8a11 11 0 0 1-11 11h-8M21 98h-8A11 11 0 0 1 2 87v-8"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7.5h2.8l1.5-2.5h6.4l1.5 2.5h2.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle class="a" cx="12" cy="13" r="3.8"/></svg>カメラでスキャン</span></button>
-  <div id="base"><div id="two">
+  <div id="base"><i class="grab" aria-hidden="true"></i><div id="two">
   <button class="big" id="b-photo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle class="a" cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 3.5 3 3-2.5 4.5 4"/></svg>写真からスキャン</button>
   <button class="big" id="b-make"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M7.5 7.5h3v3h-3zM7.5 14h3v3h-3zM14 14h3v3h-3z"/><path class="a" d="m13.5 10.5.5-2.5 6-6 2 2-6 6z"/></svg>コード作成</button></div>
   <div id="last" hidden><button id="last-w"></button><button id="last-x" aria-label="このお知らせを消す"></button></div>
@@ -175,7 +176,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 </style>
 <section class="panel" id="p-set" aria-label="設定" hidden><div class="in"><div class="ph"><button class="bk" id="set-back" aria-label="もどる"></button><h1 id="set-h">設定</h1><button data-close aria-label="とじる" class="x"></button></div><div id="settings"></div><div class="copy end"><span class="cr">© 2026 eduwithdai. All rights reserved.</span></div></div></section>
 <section class="panel" id="p-about" aria-label="このアプリについて" hidden><div class="in"><div class="ph"><h1>QRノートについて</h1><button data-close aria-label="とじる" class="x"></button></div>
-  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.0</p>
+  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.1</p>
   <div class="tabs" id="atabs"></div>
   <div style="overflow:auto"><ul data-ab="できること"><li>カメラ、写真、続けてスキャン</li><li>えらんだ写真をアプリの中で見る（新しい60枚まで）</li><li>9つの配色、ロゴ、背景、形を変えたコード作成</li><li>SNS、動画、住所、支払いなど18種類のコード作成</li><li>圧縮したコード、パスワード付きのコード</li><li>履歴のひとことメモ</li><li>履歴のフォルダ分け、検索、同期、ロック、書き出し</li><li>短縮URLなど、注意したいリンクの表示</li><li>在庫スキャナーモード</li><li>コードの全画面表示と種類の切り替え</li></ul>
   <ul data-ab="対応コード" hidden><li>二次元：QRコード、マイクロQR、rMQR、データマトリクス、アステカ、PDF417</li><li>バーコード：EAN-13、EAN-8、UPC-A、UPC-E、Code 39、Code 93、Code 128、Codabar、ITF</li><li>GS1 DataBar：標準、Limited、Expanded（Expandedは読み取りだけ）</li></ul>
