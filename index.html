@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:only light;--bg:light-dark(#fff,#161617);--soft:light-dark(#f4f4f3,#222224);--line:light-dark(#e3e3e1,#38383b);--ink:light-dark(#222224,#ececea);--sub:light-dark(#6a6a6e,#a2a2a7);--acc:light-dark(#c4432c,#ef7a61);--fill:var(--soft);--on:var(--ink)}
+:root{--vh:calc(var(--h,100vh)/100);color-scheme:only light;--bg:light-dark(#fff,#161617);--soft:light-dark(#f4f4f3,#222224);--line:light-dark(#e3e3e1,#38383b);--ink:light-dark(#222224,#ececea);--sub:light-dark(#6a6a6e,#a2a2a7);--acc:light-dark(#c4432c,#ef7a61);--fill:var(--soft);--on:var(--ink)}
 *{box-sizing:border-box;min-width:0;touch-action:pan-x pan-y}html,body{height:var(--h,100%)}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;-webkit-tap-highlight-color:transparent;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -31,19 +31,19 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 <style>
 #home{overscroll-behavior:none;height:var(--h,100%);background:var(--hc);color:var(--ho);display:flex;flex-direction:column;overflow:auto}
 :root{--hc:var(--fill);--ho:var(--on)}:root.pal{--hc:var(--c1);--ho:var(--o1)}
-#home h1{text-align:center;font-weight:700;font-size:20px;letter-spacing:.04em;padding:clamp(8px,2.4vh,24px) 0 0;flex:none}
+#home h1{text-align:center;font-weight:700;font-size:20px;letter-spacing:.04em;padding:clamp(8px,var(--vh)*2.4,24px) 0 0;flex:none}
 .big{background:var(--fill);color:var(--on);border-radius:26px;flex-direction:column;gap:8px;font-size:15px;font-weight:700;padding:0 4px}.big svg{width:42px;height:42px;stroke-width:1.4}
 #b-cam{flex:1 1 170px;min-height:170px;background:none;color:inherit;border-radius:0;width:100%;padding:0;container-type:size}#b-cam:focus-visible{outline-offset:-6px;outline-color:currentColor}.ph button:focus-visible{outline-color:currentColor}
 #fr{position:relative;width:min(300px,78cqw,100cqh - 22px);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;font-size:clamp(16px,7.4cqh,21px)}#fr .fm{position:absolute;inset:0;width:100%;height:100%;stroke-width:2.4}#fr .i:not(.fm){width:30%;height:auto;aspect-ratio:1;stroke-width:1.5}
-#base{flex:none;background:var(--bg);color:var(--ink);border-radius:34px 34px 0 0;padding:20px max(20px,(100% - 580px)/2) 8px;display:flex;flex-direction:column;gap:clamp(8px,1.4vh,14px)}
+#base{flex:none;background:var(--bg);color:var(--ink);border-radius:34px 34px 0 0;padding:20px max(20px,(100% - 580px)/2) 8px;display:flex;flex-direction:column;gap:clamp(8px,var(--vh)*1.4,14px)}
 #base{position:relative;box-shadow:0 110px 0 var(--bg)}#base,#base *,#p-log,#logmain,#folder,#folder *,#find,#find *,#sheet .dt,#sheet .dt *{touch-action:none}dialog{bottom:calc(var(--gap,0px)*-1)}#lvh{position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none}.grab{position:absolute;left:50%;top:8px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--line)}
-#two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#two .big{height:clamp(84px,17.5vh,150px)}
+#two{display:grid;grid-template-columns:1fr 1fr;gap:12px}#two .big{height:clamp(84px,var(--vh)*17.5,150px)}
 .big svg .a{stroke:var(--mark,var(--acc))}
 #last{display:flex;align-items:center;border:1px solid var(--line);border-radius:16px;flex:none}#last-w{flex:1;justify-content:flex-start;text-align:left;gap:12px;min-height:50px;padding:4px 0 4px 14px}#last-w svg{color:var(--acc)}#last-w span{flex:1;font-size:15px;line-height:1.35}#last-w small{display:block;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#last-x{width:44px;padding:0;color:var(--sub)}
 .bar{display:flex;justify-content:space-between;align-items:center}
 .bar button{width:56px;height:48px;padding:0}#b-color i{width:26px;height:26px;border-radius:50%;background:var(--fill);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
 @media(max-width:350px){.kinds button{font-size:12px!important}}
-@media(max-height:480px) and (min-width:560px){#home{display:grid;grid-template:auto minmax(0,1fr)/1fr 1fr}#b-cam{min-height:0;height:100%}#base{grid-area:1/2/3/3;border-radius:34px 0 0 34px;padding:18px 20px 8px;justify-content:space-between}#two .big{height:110px;font-size:14px}.kinds{grid-template-columns:repeat(6,1fr)!important}.kinds button{font-size:12px!important}}
+@media(max-height:480px) and (min-width:560px){#home{display:grid;grid-template:auto minmax(0,1fr)/1fr 1fr}#b-cam{min-height:0;height:100%}#base{grid-area:1/2/3/3;border-radius:34px 0 0 34px;padding:18px 20px 8px;justify-content:space-between}#two .big{height:110px;font-size:14px}.kinds{grid-template-columns:repeat(6,1fr)!important}.kinds button{font-size:11px!important;padding:0 2px!important}}
 #two .big{white-space:nowrap}
 @media(min-width:800px) and (min-height:481px){#home{position:fixed;inset:0 auto auto 0;width:360px;border-right:1px solid var(--line)}.panel{left:360px!important}}
 /* iPhone Duoを開いた横向きなど：真ん中（折り目）で左右に分ける */
@@ -66,7 +66,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 <style>
 .panel{position:fixed;inset:0 0 auto;height:var(--h,100%);background:var(--hc);z-index:3;overflow:auto;overscroll-behavior:contain}
 #p-make{--pc:var(--hc);--po:var(--ho)}.pal #p-make{--pc:var(--c3);--po:var(--o3);background:var(--c3)}
-.in{height:100%;padding:8px max(20px,(100% - 580px)/2) 10px;display:flex;flex-direction:column;position:relative;isolation:isolate}.in::before{content:"";position:absolute;z-index:-1;inset:64px 0 0;background:var(--bg);border-radius:30px 30px 0 0;box-shadow:0 60vh 0 var(--bg)}
+.in{height:100%;padding:8px max(20px,(100% - 580px)/2) 10px;display:flex;flex-direction:column;position:relative;isolation:isolate}.in::before{content:"";position:absolute;z-index:-1;inset:64px 0 0;background:var(--bg);border-radius:30px 30px 0 0;box-shadow:0 calc(var(--vh)*60) 0 var(--bg)}
 .ph{display:flex;align-items:center;gap:4px;min-height:48px;margin-bottom:24px;flex:none;color:var(--po,var(--ho))}.ph h1{flex:1;font-weight:700}.ph .x{margin-right:-12px}.ph .bk{margin-left:-12px;padding:0 10px}.end{margin-top:auto;flex:none}
 /* 色の地に、角の枠と同じ大きさの正方形のカメラ */
 #p-scan{color:var(--ho);overflow:hidden;display:flex;flex-direction:column}
@@ -78,7 +78,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 #prep{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#fff}
 #p-scan .mark{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;pointer-events:none}
 #p-scan .t,#p-scan .b{z-index:2}#nocam{z-index:1;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:32px;background:var(--hc)}#nocam p{margin:0;max-width:20em}#nocam .shut{background:var(--ho);color:var(--hc);width:150px;height:150px;border-radius:50%;flex-direction:column;font-weight:700}#nocam .shut svg{width:54px;height:54px;stroke-width:1.2}
-#run{position:absolute;left:14px;right:14px;bottom:100%;z-index:1;background:var(--bg);color:var(--ink);border-radius:16px;max-height:clamp(92px,16vh,170px);overflow:auto;padding:4px 16px}#run div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}#run div:last-child{border:0}#run span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#run{position:absolute;left:14px;right:14px;bottom:100%;z-index:1;background:var(--bg);color:var(--ink);border-radius:16px;max-height:clamp(92px,var(--vh)*16,170px);overflow:auto;padding:4px 16px}#run div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}#run div:last-child{border:0}#run span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:480px){#p-scan{flex-direction:row}#p-scan .t{flex-direction:column;align-items:flex-start;width:148px;justify-content:flex-start}#p-scan .b{width:170px;justify-content:center;padding:14px}#p-scan .g{white-space:nowrap}#p-scan .btns{flex-direction:column}#box{order:1}#p-scan .b{order:2}#run{bottom:14px;left:auto;width:220px}}
 </style>
 <section class="panel" id="p-scan" aria-label="カメラでスキャン" hidden>
@@ -104,7 +104,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 .row .ic{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--acc);color:var(--acc);display:grid;place-items:center}.row.sel .ic{background:var(--acc);color:var(--bg)}
 .row em{font-style:normal;color:var(--acc);font-size:14px;font-weight:500;display:block}.row b{font-weight:500;display:block;overflow-wrap:anywhere}
 .row p{margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.row .mm{color:var(--ink);font-size:14px;-webkit-line-clamp:2;border-left:3px solid var(--acc);padding-left:8px;margin:3px 0 1px}.row b+p{-webkit-line-clamp:1;color:var(--sub);font-size:14px}
-.row small{font-size:13px;color:var(--sub);display:block;margin-top:2px}
+.row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--sub);display:block;margin-top:2px}
 .none{color:var(--sub);padding:28px 0;text-align:center;margin:0}
 #tools{background:var(--bg)}@media(max-height:480px){#tools button{height:44px;min-height:0}#rail{gap:6px;padding:14px 0 6px}}
 </style>
@@ -122,7 +122,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 .kinds button{font-size:14px;line-height:1.2;flex-direction:column;gap:4px;padding:0 4px;background:var(--soft);border-radius:18px;font-weight:500}
 #fields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}#fields .w{grid-column:1/-1}
 #next{width:100%;min-height:54px;margin-top:10px;flex:none}
-#stage{flex:0 1 auto;height:clamp(150px,40vh,420px);aspect-ratio:1;max-width:100%;margin:0 auto;padding:0;border-radius:20px;background:var(--soft);color:var(--sub);font-size:15px;overflow:hidden}
+#stage{flex:0 1 auto;height:clamp(150px,var(--vh)*40,420px);aspect-ratio:1;max-width:100%;margin:0 auto;padding:0;border-radius:20px;background:var(--soft);color:var(--sub);font-size:15px;overflow:hidden}
 #stage.on{border:1px solid var(--line);background:#fff}#stage img{pointer-events:none;-webkit-touch-callout:none;max-width:100%;max-height:100%;display:block}
 #check{text-align:center;margin:6px 0 4px;font-size:13px;color:var(--sub);flex:none;min-height:20px}#check.bad{color:var(--acc);font-weight:500}
 .tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:10px;flex:none}.tabs button{flex:1;padding:0;color:var(--sub);border-radius:8px 8px 0 0;font-size:15px}.tabs [aria-pressed=true]{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px var(--acc)}
@@ -139,8 +139,8 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 .pal #p-photo{--po:var(--o2);background:var(--c2)}
 #pbox{flex:1;overflow:auto;min-height:0;margin:12px -4px 0;padding:0 4px}#pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
 #pgrid button{padding:0;aspect-ratio:1;height:auto;border-radius:14px;background:var(--soft)}#pgrid img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}#pgrid span{position:absolute;right:6px;bottom:6px;display:flex;align-items:center;gap:3px;background:var(--bg);border-radius:10px;padding:3px 6px;font-size:13px;font-weight:700;line-height:1}#pgrid span svg{width:17px;height:17px}
-#pwrap{display:grid;place-items:center;margin:4px 0 14px}#pwrap>div{position:relative;line-height:0}#pimg{max-width:100%;max-height:52vh;border-radius:14px;min-height:80px}#pmark{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pmark polygon{fill:#fff3;stroke:var(--acc);stroke-width:4;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer}
-#pcodes{display:grid;gap:8px;max-height:24vh;overflow:auto}#pcodes button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pwrap{display:grid;place-items:center;margin:4px 0 14px}#pwrap>div{position:relative;line-height:0}#pimg{max-width:100%;max-height:calc(var(--vh)*52);border-radius:14px;min-height:80px}#pmark{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#pmark polygon{fill:#fff3;stroke:var(--acc);stroke-width:4;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer}
+#pcodes{display:grid;gap:8px;max-height:calc(var(--vh)*24);overflow:auto}#pcodes button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
 <section class="panel" id="p-photo" aria-label="写真からスキャン" hidden><div class="in"><div class="ph"><h1>写真からスキャン</h1><button data-close aria-label="とじる" class="x"></button></div>
   <button class="dark" id="padd" style="width:100%;min-height:54px;flex:none">スマホの写真からえらぶ</button>
@@ -177,7 +177,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 </style>
 <section class="panel" id="p-set" aria-label="設定" hidden><div class="in"><div class="ph"><button class="bk" id="set-back" aria-label="もどる"></button><h1 id="set-h">設定</h1><button data-close aria-label="とじる" class="x"></button></div><div id="settings"></div><div class="copy end"><span class="cr">© 2026 eduwithdai. All rights reserved.</span></div></div></section>
 <section class="panel" id="p-about" aria-label="このアプリについて" hidden><div class="in"><div class="ph"><h1>QRノートについて</h1><button data-close aria-label="とじる" class="x"></button></div>
-  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.11<br><small id="dim" style="color:var(--sub)"></small></p>
+  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.12<br><small id="dim" style="color:var(--sub)"></small></p>
   <div class="tabs" id="atabs"></div>
   <div style="overflow:auto"><ul data-ab="できること"><li>カメラ、写真、続けてスキャン</li><li>えらんだ写真をアプリの中で見る（新しい60枚まで）</li><li>9つの配色、ロゴ、背景、形を変えたコード作成</li><li>SNS、動画、住所、支払いなど18種類のコード作成</li><li>圧縮したコード、パスワード付きのコード</li><li>履歴のひとことメモ</li><li>履歴のフォルダ分け、検索、同期、ロック、書き出し</li><li>短縮URLなど、注意したいリンクの表示</li><li>在庫スキャナーモード</li><li>コードの全画面表示と種類の切り替え</li></ul>
   <ul data-ab="対応コード" hidden><li>二次元：QRコード、マイクロQR、rMQR、データマトリクス、アステカ、PDF417</li><li>バーコード：EAN-13、EAN-8、UPC-A、UPC-E、Code 39、Code 93、Code 128、Codabar、ITF</li><li>GS1 DataBar：標準、Limited、Expanded（Expandedは読み取りだけ）</li></ul>
@@ -188,7 +188,7 @@ dialog{border:0;padding:22px;background:var(--bg);color:var(--ink);width:min(100
 @media(min-width:620px){dialog{margin:auto;border-radius:24px}}
 .dt{display:flex;align-items:center;justify-content:space-between;margin:-10px -12px 4px 0;color:var(--sub);font-size:14px}
 #name{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font-size:20px;font-weight:500;height:46px;padding:0;border-radius:0}#name::placeholder{color:var(--ink);opacity:1}
-#body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:15px;max-height:26vh;overflow:auto}
+#body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;font-size:15px;max-height:calc(var(--vh)*26);overflow:auto}
 #t-memo{width:100%;justify-content:flex-start;text-align:left;background:var(--soft);padding:8px 14px;margin:0 0 12px;font-size:15px;overflow-wrap:anywhere}#t-memo svg{width:20px;height:20px;color:var(--acc)}#t-memo.no{color:var(--sub)}
 #warn{font-size:14px;margin:0 0 14px;padding:0;list-style:none}#warn li{color:var(--acc)}#warn .dest{color:var(--sub)}
 #go{display:grid;gap:8px}.tl{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px}.tl button{flex-direction:column;gap:2px;font-size:13px;height:62px;padding:0}
@@ -202,7 +202,7 @@ dialog{border:0;padding:22px;background:var(--bg);color:var(--ink);width:min(100
 .pals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.pals.s{grid-template-columns:repeat(3,1fr);gap:6px;margin:0}.pals.s button{height:44px;min-height:40px}
 .pals button{background:#fff;color:#222;border:1px solid var(--line);height:56px;padding:0}.pals [aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px #222224,0 0 0 1px var(--ink)}
 .pals i{width:32px;height:32px;border-radius:50%;background:var(--c);margin-left:-17px;mix-blend-mode:multiply}.pals i:first-child{margin-left:0}.pals.s i{width:26px;height:26px;margin-left:-15px}.pals.s i:first-child{margin-left:0}
-#toast{pointer-events:none;position:fixed;inset:auto auto 26px 50%;transform:translateX(-50%);margin:0;border:0;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 8px 4px 18px;min-height:48px;font-size:15px;width:max-content;max-width:calc(100% - 32px)}#toast:popover-open{display:flex;align-items:center;gap:6px}#toast button{font-weight:700;pointer-events:auto}
+#toast{pointer-events:none;position:fixed;inset:auto auto calc(26px - var(--gap,0px)) 50%;transform:translateX(-50%);margin:0;border:0;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 8px 4px 18px;min-height:48px;font-size:15px;width:max-content;max-width:calc(100% - 32px)}#toast:popover-open{display:flex;align-items:center;gap:6px}#toast button{font-weight:700;pointer-events:auto}
 </style>
 <input class="sr" id="imp" type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" tabindex="-1" aria-hidden="true">
 <dialog id="sheet" aria-label="スキャン結果"><div class="dt"><span id="meta"></span><button class="x" aria-label="とじる"></button></div>
