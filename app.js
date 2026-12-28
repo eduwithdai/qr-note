@@ -232,21 +232,37 @@ async function found(rs){signal();const a=[];for(const r of rs)a.push(await take
 
 /* ---- カメラ ---- */
 let stream=null,run=0,fails=LS('qrnote.fails')||0,multi=false,tally=new Map;
-function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null}
+const halt=s=>{s?.getTracks?.().forEach(t=>{t.onended=t.onmute=t.onunmute=null;t.stop()});if(s)halted=performance.now()};let halted=-1e4,asking=0,asked=null,redo=[];
+function stop(){run++;halt(stream);stream=null;const v=$('video');v.classList.remove('on');v.srcObject=null;$('prep').hidden=true}
 async function send(code){if(!S.api)return'';try{await fetch(S.api.replaceAll('{CODE}',encodeURIComponent(code)),{mode:'no-cors'});return'送信ずみ'}catch(e){return'送信できません'}}
 function runDraw(){$('run').hidden=!tally.size;$('run').innerHTML=[...tally.values()].reverse().map(v=>`<div><span>${esc(title(v.it))}</span><b>${v.n}${v.s?'　'+v.s:''}</b></div>`).join('')}
-const block=t=>{$('nocam').hidden=false;const first=t==='first';$('n-msg').textContent=first?'ボタンを押すと、カメラが始まります。':fails<2?'カメラの映像を始められませんでした。許可したあとは「もう一度ためす」を押してください。写真を撮っても読み取れます。':'ここではカメラの映像を使えません。写真を撮れば読み取れます。';$('n-shot').innerHTML=ic('<path d="M4.5 7.5h2.8l1.5-2.5h6.4l1.5 2.5h2.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.8"/>')+(first?'カメラをはじめる':'撮ってスキャン');$('n-shot').onclick=first?()=>start():()=>$('shot').click();$('n-retry').textContent=first?'写真を撮って読む':'映像をもう一度ためす';$('n-retry').onclick=first?()=>$('shot').click():()=>start()};
-const grab=(c,id)=>navigator.mediaDevices.getUserMedia({audio:false,video:{...(id?{deviceId:{exact:id}}:{facingMode:{ideal:'environment'}}),width:{ideal:c?3840:1920},height:{ideal:c?2160:1080},frameRate:{ideal:+S.fps}}});
-/* 近くにも自動でピントが合う、まとめ役のレンズがあれば選ぶ */
-async function best(s){try{if(!S.boost)return s;const now=s.getVideoTracks()[0],d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),p=d.find(x=>/triple|トリプル/i.test(x.label))||d.find(x=>/dual wide|デュアル広角/i.test(x.label));if(!p||p.deviceId===now.getSettings().deviceId)return s;s.getTracks().forEach(t=>t.stop());try{return await grab(1,p.deviceId)}catch(e){return await grab(1)}}catch(e){return s.active?s:grab(1)}}
-async function start(){stop();const me=run;hire();wake();tally.clear();runDraw();const many=()=>S.stock||multi;$('multi').setAttribute('aria-pressed',multi);$('multi').hidden=S.stock;$('stockmark').hidden=!S.stock;$('nocam').hidden=$('torch').hidden=$('zoom').hidden=true;let s;$('nocam').hidden=true;
-  try{if(!navigator.mediaDevices?.getUserMedia)throw 0;LS('qrnote.asked',Date.now());s=await grab(S.boost);if(me===run)s=await best(s);
-    if(me!==run){s.getTracks().forEach(t=>t.stop());return}stream=s;fails=0;LS('qrnote.fails',0);LS('qrnote.camok',1);
-    const v=$('video'),tr=s.getVideoTracks()[0];v.srcObject=s;await v.play();const cap=tr.getCapabilities?.()||{};tr.onended=()=>{if(me===run)go('')};
+const block=(t,why='')=>{$('nocam').hidden=false;const first=t==='first';$('n-msg').textContent=first?'ボタンを押すと、カメラが始まります。':fails<2?'カメラの映像を始められませんでした。許可したあとは「もう一度ためす」を押してください。写真を撮っても読み取れます。':'ここではカメラの映像を使えません。写真を撮れば読み取れます。';if(why)$('n-msg').textContent=why;$('n-shot').innerHTML=ic('<path d="M4.5 7.5h2.8l1.5-2.5h6.4l1.5 2.5h2.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.8"/>')+(first?'カメラをはじめる':'撮ってスキャン');$('n-shot').onclick=first?()=>start():()=>$('shot').click();$('n-retry').textContent=first?'写真を撮って読む':'映像をもう一度ためす';$('n-retry').onclick=first?()=>$('shot').click():()=>start()};
+/* カメラを開くのは1回だけ。前に見つけた良いレンズは覚えておき、はじめからそれで開く（途中で切りかえない） */
+const grab=safe=>navigator.mediaDevices.getUserMedia({audio:false,video:safe?{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}:{...(S.boost&&LS('qrnote.lens')?{deviceId:{ideal:LS('qrnote.lens')}}:{}),facingMode:{ideal:'environment'},width:{ideal:S.boost?3840:1920},height:{ideal:S.boost?2160:1080},frameRate:{ideal:+S.fps}}});
+const nap=ms=>new Promise(k=>setTimeout(k,ms));
+/* 許可を待っている間などに重ねて頼まれても、カメラへの依頼は1つにまとめる。閉じた直後は少し間をあける */
+const ask1=safe=>asked??=(async()=>{const w=350-(performance.now()-halted);if(w>0)await nap(w);return grab(safe)})().finally(()=>asked=null);
+const lens=async()=>{try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),p=d.find(x=>/triple|トリプル/i.test(x.label))||d.find(x=>/dual wide|デュアル広角/i.test(x.label));if(p?.deviceId)LS('qrnote.lens',p.deviceId)}catch(e){}};
+/* 本当に映像が届くまで待つ。大きさが落ち着いてから見せる */
+const frame=(v,ms)=>new Promise(k=>{let done=false;const end=x=>{if(done)return;done=true;clearTimeout(t);clearInterval(i);k(x)},t=setTimeout(()=>end(false),ms),c=v.currentTime,i=setInterval(()=>{if(v.videoWidth&&v.currentTime>0&&v.currentTime!==c)end(true)},50);v.requestVideoFrameCallback?.(()=>end(true))});
+async function live(v,s,ms){v.srcObject=s;v.play().catch(()=>{});if(!await frame(v,ms))return false;let z='',same=0;for(let i=0;i<14&&same<2;i++){const n=v.videoWidth+'x'+v.videoHeight;same=n===z?same+1:0;z=n;if(!await frame(v,600))break;await nap(25)}return v.videoWidth>0}
+async function start(){stop();const me=run;hire();wake();tally.clear();runDraw();const many=()=>S.stock||multi;$('multi').setAttribute('aria-pressed',multi);$('multi').hidden=S.stock;$('stockmark').hidden=!S.stock;$('nocam').hidden=$('torch').hidden=$('zoom').hidden=true;let s;$('nocam').hidden=true;$('prep').textContent='カメラを準備しています';setTimeout(()=>{if(me===run&&!$('video').classList.contains('on')&&$('nocam').hidden)$('prep').hidden=false},700);
+  try{if(!navigator.mediaDevices?.getUserMedia)throw 0;LS('qrnote.asked',Date.now());const v=$('video');
+    for(let i=0;;i++){let e0;s=null;asking++;try{s=await ask1(i>1)}catch(e){e0=e}finally{asking--}
+      if(me!==run){if(!asking)halt(s);return}
+      if(s){stream=s;if(await live(v,s,i?5000:3500))break;if(me!==run)return;halt(s);stream=null;v.srcObject=null}
+      if(i>1||e0&&/NotAllowed|Security|NotFound|NotSupported|TypeError/.test(e0.name))throw e0||Object.assign(new Error,{name:'NoFrame'});
+      $('prep').textContent='カメラを始めなおしています';await nap(400+i*500);if(me!==run)return}
+    if(me!==run)return;fails=0;LS('qrnote.fails',0);LS('qrnote.camok',1);
+    const tr=s.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};lens();
+    /* 途中で映像が止まったら自動で始めなおす（30秒に3回まで） */
+    const again1=()=>{if(me!==run||document.hidden)return;const n=Date.now();redo=redo.filter(x=>n-x<30000);if(redo.push(n)>3){stop();block('','カメラが何度も止まりました。少し待ってから「もう一度ためす」を押してください。');return}start()};
+    tr.onended=again1;tr.onmute=()=>setTimeout(()=>{if(tr.muted)again1()},2500);
     if(cap.focusMode?.includes?.('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
     let lit=false,big=false;$('torch').hidden=!cap.torch;$('torch').setAttribute('aria-pressed',false);$('torch').onclick=()=>{lit=!lit;$('torch').setAttribute('aria-pressed',lit);tr.applyConstraints({advanced:[{torch:lit}]}).catch(()=>{})};
     const z0=tr.getSettings?.().zoom||1;$('zoom').hidden=!(cap.zoom&&cap.zoom.max>=z0*2);$('zoom').setAttribute('aria-pressed',false);$('zoom').onclick=()=>{big=!big;$('zoom').setAttribute('aria-pressed',big);tr.applyConstraints({advanced:[{zoom:z0*(big?2:1)}]}).catch(()=>{})};
-    const team=await Promise.race([hire(),new Promise(r=>setTimeout(r,2500)).then(async()=>{const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})]),last=new Map;let turn=0;
+    $('prep').hidden=true;v.classList.add('on');
+    const team=await Promise.race([hire(),new Promise(r=>setTimeout(r,6000)).then(async()=>{const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})]),last=new Map;let turn=0;
     const work=async w=>{const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
       while(me===run){const W=v.videoWidth,H=v.videoHeight;if(!W){await new Promise(r=>setTimeout(r,40));continue}
         const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],q=L.c===1?null:Math.max(W,H)*L.c,cw=q?Math.min(W,q):W,ch=q?Math.min(H,q):H,k=Math.min(L.c<.5?2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
@@ -255,7 +271,9 @@ async function start(){stop();const me=run;hire();wake();tally.clear();runDraw()
         for(const x of r){const n=Date.now(),was=last.get(x.text)||0;last.set(x.text,n);if(n-was<2200)continue;signal();const it=await take(x),o=tally.get(it.text)||{n:0};tally.delete(it.text);const e={it,n:o.n+1,s:''};tally.set(it.text,e);runDraw();if(S.stock)send(it.text).then(s=>{e.s=s;runDraw()})}
         await new Promise(r=>setTimeout(r,8))}};
     team.forEach(work);
-  }catch(e){s?.getTracks?.().forEach(t=>t.stop());if(me!==run)return;stop();LS('qrnote.camok',0);fails++;LS('qrnote.fails',fails);block()}}
+  }catch(e){if(me!==run){halt(s);return}stop();halt(s);const no=/NotAllowed|Security/.test(e?.name);if(inClaude){LS('qrnote.camok',0);fails++;LS('qrnote.fails',fails);block()}
+    else block('',no?'カメラが許可されていません。「もう一度ためす」を押して、許可してください。聞かれないときは、アプリを一度終了してひらき直してください。':'カメラの映像が届きませんでした。「もう一度ためす」を押してください。くり返すときは、アプリを一度終了してひらき直してください。')}}
+if(!inClaude&&fails){fails=0;LS('qrnote.fails',0)}
 $('b-cam').onclick=()=>{if(fails>=2)$('shot').click();else go('scan')};$('video').onclick=()=>stream?.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
 $('multi').onclick=()=>{multi=!multi;$('multi').setAttribute('aria-pressed',multi)};$('s-photo').onclick=()=>$('photo').click();$('b-photo').onclick=()=>pics.length?go('photo'):$('photo').click();
 const pic=f=>new Promise((ok,ng)=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);ng()};i.src=u});
@@ -414,7 +432,7 @@ async function go(p){if((p==='log'||p==='photo')&&!await unlock())return;if(p!==
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);if(e.target.closest('[data-close]'))go('')});$('b-make').onclick=()=>{if(mk.done){const{fg,bg,ey,pal,shape,eyes}=mk;mk={...PLAIN,fg,bg,ey,pal,shape,eyes,k:'リンク',v:{sec:'WPA'},lin:'Code128',zip:false,pw:'',name:'',src:null,ed:false,done:false};form()}setStep(0);go('make')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pane&&!document.querySelector('dialog[open]'))go('')});let ww=wide();addEventListener('resize',()=>{if(ww!==wide()){ww=wide();if(!pane||pane==='log')go(ww?'':pane)}});
 let again=false,left=0;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const dlg=document.querySelector('dialog[open]');if(!dlg&&pane===(wide()&&!S.lock?'log':'')&&(again||S.auto&&LS('qrnote.camok')&&Date.now()-left>60000))go('scan');again=false;return}left=Date.now();if(S.lock)setTimeout(lastOne,0);{if(stream){again=true;go('')}if(S.lock){open=false;if(pane==='log'||pane==='photo'){pane='';$('p-log').hidden=$('p-photo').hidden=true;if($('pv').open)$('pv').close();if($('sheet').open)$('sheet').close()}}}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const dlg=document.querySelector('dialog[open]');if(!dlg&&pane===(wide()&&!S.lock?'log':'')&&(again||S.auto&&LS('qrnote.camok')&&Date.now()-left>60000))go('scan');again=false;return}left=Date.now();if(S.lock)setTimeout(lastOne,0);{if(stream||asking){again=true;go('')}if(S.lock){open=false;if(pane==='log'||pane==='photo'){pane='';$('p-log').hidden=$('p-photo').hidden=true;if($('pv').open)$('pv').close();if($('sheet').open)$('sheet').close()}}}});
 {const a=t=>{$('atabs').innerHTML=['できること','対応コード','できないこと'].map(x=>`<button data-b="${x}" aria-pressed="${x===t}">${x}</button>`).join('');document.querySelectorAll('[data-ab]').forEach(u=>u.hidden=u.dataset.ab!==t)};a('できること');$('atabs').onclick=e=>{const b=e.target.closest('[data-b]');if(b)a(b.dataset.b)}}
 const restore=d=>{if(d?.mk){mk={...mk,...d.mk};form();setStep(d.pane==='make'?d.step||0:0)}if(d?.q)$('q').value=d.q;if(d?.pane&&d.pane!=='scan'&&!((d.pane==='log'||d.pane==='photo')&&S.lock))go(d.pane)};
 window.claude?.hot?.snapshot?.(()=>({pane,step,q:$('q').value,mk:{...mk,pw:'',v:{...mk.v,pass:''}}}));
