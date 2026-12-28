@@ -437,6 +437,16 @@ async function go(p){if((p==='log'||p==='photo')&&!await unlock())return;if(p!==
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);if(e.target.closest('[data-close]'))go('')});$('b-make').onclick=()=>{if(mk.done){const{fg,bg,ey,pal,shape,eyes}=mk;mk={...PLAIN,fg,bg,ey,pal,shape,eyes,k:'リンク',v:{sec:'WPA'},lin:'Code128',zip:false,pw:'',name:'',src:null,ed:false,done:false};form()}setStep(0);go('make')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pane&&!document.querySelector('dialog[open]'))go('')});let ww=wide();addEventListener('resize',()=>{if(ww!==wide()){ww=wide();if(!pane||pane==='log')go(ww?'':pane)}});
 let again=false,left=0;
+/* iPhoneのホーム画面アプリは、キーボードやリンクのあとに画面の高さが縮んだまま戻らないことがある。
+   いちばん高かったときを覚えておき、縮んだら測り直させ、それでも戻らなければその高さで描く */
+{const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,R=document.documentElement,rec=new Map,typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!/^(checkbox|radio|range|color|file)$/.test(document.activeElement.type);let was='';
+  const set=(h,gap)=>{const v=gap?h+'px':'';if(v===was)return;was=v;if(v){R.style.setProperty('--h',v);R.style.setProperty('--gap',gap+'px')}else{R.style.removeProperty('--h');R.style.removeProperty('--gap')}};
+  const check=()=>{if(document.hidden||typing())return;if(scrollY||visualViewport?.offsetTop>0)scrollTo(0,0);const w=innerWidth,l=$('lvh').offsetHeight;let o=rec.get(w);if(!o||Math.abs(o.l-l)>2)rec.set(w,o={h:0,l});o.h=Math.max(o.h,innerHeight);
+    if(o.h-innerHeight>4){const H=$('home'),d=H.style.display;H.style.display='none';void H.offsetHeight;H.style.display=d;void H.offsetHeight}
+    const gap=o.h-innerHeight;set(o.h,gap>4&&gap<160?gap:0)};
+  if(app){let ts=[];const soon=()=>{ts.forEach(clearTimeout);ts=[0,120,400,900,1600].map(t=>setTimeout(check,t))};for(const e of['resize','pageshow','orientationchange','focusout'])addEventListener(e,soon);visualViewport?.addEventListener('resize',soon);document.addEventListener('visibilitychange',soon);document.addEventListener('close',soon,true);setInterval(check,1500);soon()}
+  document.addEventListener('click',e=>{if(e.target.closest('[data-go=about]'))setTimeout(()=>{const o=rec.get(innerWidth);$('dim').textContent=`画面 ${innerWidth}×${innerHeight}`+(o?`（最大${o.h}・${o.l}）`:'')},300)})}
+
 /* ホームの白いシート：下へスワイプで最後の1件をしまって元の比率に、上へスワイプで履歴。履歴と結果は下へスワイプでとじる */
 {const B=$('base'),E=$('last'),EZ='cubic-bezier(.2,.8,.2,1)';let g=null,eat=false;
   const fold=p=>{const gap=parseFloat(getComputedStyle(B).rowGap)||0;E.style.cssText=p?`height:${g.h*(1-p)}px;margin-top:${-gap*p}px;opacity:${Math.max(0,1-p*1.3)};overflow:hidden;border-width:${1-p}px`:''},rise=y=>B.style.transform=y?`translateY(${y}px)`:'';
