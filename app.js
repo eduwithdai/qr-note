@@ -245,7 +245,12 @@ const ask1=safe=>asked??=(async()=>{const w=350-(performance.now()-halted);if(w>
 const lens=async()=>{try{const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput'),p=d.find(x=>/triple|トリプル/i.test(x.label))||d.find(x=>/dual wide|デュアル広角/i.test(x.label));if(p?.deviceId)LS('qrnote.lens',p.deviceId)}catch(e){}};
 /* 本当に映像が届くまで待つ。大きさが落ち着いてから見せる */
 const frame=(v,ms)=>new Promise(k=>{let done=false;const end=x=>{if(done)return;done=true;clearTimeout(t);clearInterval(i);k(x)},t=setTimeout(()=>end(false),ms),c=v.currentTime,i=setInterval(()=>{if(v.videoWidth&&v.currentTime>0&&v.currentTime!==c)end(true)},50);v.requestVideoFrameCallback?.(()=>end(true))});
-async function live(v,s,ms){v.srcObject=s;v.play().catch(()=>{});if(!await frame(v,ms))return false;let z='',same=0;for(let i=0;i<14&&same<2;i++){const n=v.videoWidth+'x'+v.videoHeight;same=n===z?same+1:0;z=n;if(!await frame(v,600))break;await nap(25)}return v.videoWidth>0}
+async function live(v,s,ms){v.srcObject=s;v.play().catch(()=>{});if(!await frame(v,ms))return false;const tr=s.getVideoTracks()[0],t0=performance.now();let z='',at=t0;
+  while(performance.now()-t0<1500){const n=[v.videoWidth,v.videoHeight,v.clientWidth,v.clientHeight,tr.getSettings?.().zoom].join();if(n!==z){z=n;at=performance.now()}else if(performance.now()-at>300)break;await nap(40)}return v.videoWidth>0}
+/* iPhoneは映像の部品を小さい状態から広げて見せることがあるので、部品は隠し、いつも画面いっぱいの板に1コマずつ描く */
+function mirror(v,me){const c=$('view');let g,last=-1;try{g=c.getContext('2d',{alpha:false})}catch(e){}if(!g){$('p-scan').classList.add('raw');return}
+  const draw=()=>{if(me!==run)return;requestAnimationFrame(draw);const W=v.videoWidth,H=v.videoHeight,k=Math.min(devicePixelRatio||1,2),w=Math.round(c.clientWidth*k),h=Math.round(c.clientHeight*k);if(!W||!w)return;const size=c.width!==w||c.height!==h;if(!size&&v.currentTime===last)return;last=v.currentTime;if(size){c.width=w;c.height=h}
+    const q=Math.max(w/W,h/H);try{g.drawImage(v,(w-W*q)/2,(h-H*q)/2,W*q,H*q)}catch(e){$('p-scan').classList.add('raw')}};draw()}
 async function start(){stop();const me=run;hire();wake();tally.clear();runDraw();const many=()=>S.stock||multi;$('multi').setAttribute('aria-pressed',multi);$('multi').hidden=S.stock;$('stockmark').hidden=!S.stock;$('nocam').hidden=$('torch').hidden=$('zoom').hidden=true;let s;$('nocam').hidden=true;$('prep').textContent='カメラを準備しています';setTimeout(()=>{if(me===run&&!$('video').classList.contains('on')&&$('nocam').hidden)$('prep').hidden=false},700);
   try{if(!navigator.mediaDevices?.getUserMedia)throw 0;LS('qrnote.asked',Date.now());const v=$('video');
     for(let i=0;;i++){let e0;s=null;asking++;try{s=await ask1(i>1)}catch(e){e0=e}finally{asking--}
@@ -261,7 +266,7 @@ async function start(){stop();const me=run;hire();wake();tally.clear();runDraw()
     if(cap.focusMode?.includes?.('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
     let lit=false,big=false;$('torch').hidden=!cap.torch;$('torch').setAttribute('aria-pressed',false);$('torch').onclick=()=>{lit=!lit;$('torch').setAttribute('aria-pressed',lit);tr.applyConstraints({advanced:[{torch:lit}]}).catch(()=>{})};
     const z0=tr.getSettings?.().zoom||1;$('zoom').hidden=!(cap.zoom&&cap.zoom.max>=z0*2);$('zoom').setAttribute('aria-pressed',false);$('zoom').onclick=()=>{big=!big;$('zoom').setAttribute('aria-pressed',big);tr.applyConstraints({advanced:[{zoom:z0*(big?2:1)}]}).catch(()=>{})};
-    $('prep').hidden=true;v.classList.add('on');
+    mirror(v,me);$('prep').hidden=true;requestAnimationFrame(()=>{if(me===run)v.classList.add('on')});
     const team=await Promise.race([hire(),new Promise(r=>setTimeout(r,6000)).then(async()=>{const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})]),last=new Map;let turn=0;
     const work=async w=>{const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
       while(me===run){const W=v.videoWidth,H=v.videoHeight;if(!W){await new Promise(r=>setTimeout(r,40));continue}
