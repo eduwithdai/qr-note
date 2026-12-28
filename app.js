@@ -157,7 +157,11 @@ let fol='',favOnly=false,view='',selOn=false,sel=new Set;
 const shown=()=>{const q=$('q').value.trim().toLowerCase();return items.filter(it=>(!fol||it.folder===fol)&&(!favOnly||it.fav)&&(!view||(view==='memo'?!!it.memo:(view==='made')===!!it.made))&&(!q||(title(it)+' '+(it.memo||'')+' '+it.text+' '+read(it)+' '+kind(it)).toLowerCase().includes(q)))};
 const writeMemo=async it=>{const v=await ask('ひとことメモ',{value:it.memo||'',note:title(it)});if(v===undefined)return;const now=items.find(x=>x.id===it.id);if(!now)return;const n={...now,memo:v.trim()};if(!n.memo)delete n.memo;put(n);toast(n.memo?'メモを残しました':'メモを消しました');return n};
 /* ホーム：最後に読んだものへメモを書く入口。読むときの流れは止めない */
-function lastOne(){const it=items.reduce((a,x)=>x.made||a&&a.at>=x.at?a:x,null),ok=it&&!it.memo&&(!S.lock||open)&&Date.now()-it.at<864e5&&LS('qrnote.skip')!==it.id+it.at;$('last').hidden=!ok;if(ok){$('last-w').innerHTML=I.edit+`<span>メモを書く<small>${esc(title(it))}　${stamp(it.at).slice(-5)}</small></span>`;$('last-w').onclick=()=>writeMemo(it);$('last-x').innerHTML=I.x;$('last-x').onclick=()=>{LS('qrnote.skip',it.id+it.at);lastOne()}}}
+/* ホームの「さっき読み取ったコード」。読むと出て、下へスワイプでしまい、上へスワイプでまた出る */
+const newest=()=>items.reduce((a,x)=>x.made||a&&a.at>=x.at?a:x,null),setLast=(it,on)=>LS('qrnote.last',{k:it.id+it.at,on,t:Date.now()});let lkey='';
+function lastOne(peek){const it=newest(),m=LS('qrnote.last'),ok=!!it&&(!S.lock||open)&&(peek===true||m?.on&&m.k===it.id+it.at&&Date.now()-m.t<864e5);$('last').hidden=!ok;$('grab').setAttribute('aria-expanded',ok);if(!ok)return false;
+  $('last-w').innerHTML=`<span>${esc(title(it))}<small>${it.memo?esc(it.memo):esc(kind(it)==='リンク'?'URL':kind(it))+'　'+stamp(it.at).slice(-5)}</small></span>`;$('last-w').onclick=()=>show(it,'');$('last-m').innerHTML=I.edit;$('last-m').onclick=()=>writeMemo(it);$('last-q').onclick=()=>full(it);
+  const key=[it.id,it.text,it.fmt].join('|');if(key!==lkey){lkey=key;const q=$('last-q');q.innerHTML=I[kind(it)]||I.scan||'';const f=TYPES[it.fmt]&&it.fmt!=='DataBarExp'?it.fmt:'QRCode';paint(it.text,{...PLAIN,...it.look,fmt:f},240).then(c=>{if(key===lkey){const i=new Image;i.alt='';i.src=c.toDataURL();q.replaceChildren(i)}}).catch(()=>{})}return true}
 function draw(){lastOne();
   if(fol&&!folders.includes(fol))fol='';for(const s of sel)if(!items.some(x=>x.id===s))sel.delete(s);
   $('folder').innerHTML=(fol?I.mv:'')+`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fol||'すべて')}</span>`+I.down;
@@ -224,7 +228,7 @@ let ac;const wake=()=>{try{ac??=new AudioContext;if(ac.state==='suspended')ac.re
 function signal(){if(S.vib)navigator.vibrate?.(60);if(S.snd&&ac)try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=1040;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}}
 async function take(r){let text=r.text,z;if(text.startsWith('QRNZ:'))try{text=await unzip(u45(text.slice(5)));z=true}catch(e){}
   const f=String(r.format),fmt=TYPES[f]?f:Object.keys(TYPES).sort((a,b)=>b.length-a.length).find(t=>f.replace(/[-_ ]/g,'').toLowerCase().includes(t.toLowerCase()))||f,old=items.find(x=>x.text===text&&!x.made);
-  const it=old?{...old,at:Date.now(),n:(old.n||1)+1}:{id:crypto.randomUUID(),text,fmt,at:Date.now(),n:1,...(z&&{z}),...(fol&&!S.lock&&{folder:fol})};if(S.log)put(it);return it}
+  const it=old?{...old,at:Date.now(),n:(old.n||1)+1}:{id:crypto.randomUUID(),text,fmt,at:Date.now(),n:1,...(z&&{z}),...(fol&&!S.lock&&{folder:fol})};if(S.log){setLast(it,true);put(it)}return it}
 let later1='';addEventListener('click',e=>{if(!later1)return;const t=later1;later1='';if(e.target.closest('#t-copy,[data-a=pw]'))return;navigator.clipboard?.writeText(t).then(()=>toast('コピーしました'),()=>{})},true);
 async function found(rs){signal();const a=[];for(const r of rs)a.push(await take(r));const it=a[0];if(S.copy&&kind(it)!=='暗号')navigator.clipboard?.writeText(a.map(x=>x.text).join('\n')).then(()=>toast('コピーしました'),()=>{later1=a.map(x=>x.text).join('\n');toast('画面にふれるとコピーします')});
   show(it,a.length>1?`${a.length}件スキャンしました（ほかは履歴にあります）`:'');
@@ -450,17 +454,22 @@ let again=false,left=0;
   if(app){let ts=[];const soon=()=>{ts.forEach(clearTimeout);ts=[0,120,400,900,1600].map(t=>setTimeout(check,t))};for(const e of['resize','pageshow','orientationchange','focusout'])addEventListener(e,soon);visualViewport?.addEventListener('resize',soon);document.addEventListener('visibilitychange',soon);document.addEventListener('close',soon,true);setInterval(check,1500);soon()}
   document.addEventListener('click',e=>{if(e.target.closest('[data-go=about]'))setTimeout(()=>{const o=rec.get(innerWidth);$('dim').textContent=`画面 ${innerWidth}×${innerHeight}`+(o?`（最大${o.h}・${o.l}）`:'')},300)})}
 
-/* ホームの白いシート：下へスワイプで最後の1件をしまって元の比率に、上へスワイプで履歴。履歴と結果は下へスワイプでとじる */
+/* ホームの白いシート：上へスワイプでさっき読み取ったコードを出し、下へスワイプでしまう。履歴と結果は下へスワイプでとじる */
 {const B=$('base'),E=$('last'),EZ='cubic-bezier(.2,.8,.2,1)';let g=null,eat=false;
   const fold=p=>{const gap=parseFloat(getComputedStyle(B).rowGap)||0;E.style.cssText=p?`height:${g.h*(1-p)}px;margin-top:${-gap*p}px;opacity:${Math.max(0,1-p*1.3)};overflow:hidden;border-width:${1-p}px`:''},rise=y=>B.style.transform=y?`translateY(${y}px)`:'';
   const slide=(el,a,b,ms)=>calm()?Promise.resolve():el.animate([{transform:a},{transform:b}],{duration:ms,easing:EZ}).finished.catch(()=>{});
   const run1=(from,to,ms,f)=>new Promise(k=>{if(calm()){f(to);k();return}const t0=performance.now(),st=()=>{const t=Math.min(1,(performance.now()-t0)/ms);f(from+(to-from)*(1-(1-t)**3));t<1?requestAnimationFrame(st):k()};st()});
   B.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.button&&!g?.end)g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:E.hidden?0:E.offsetHeight,p:e.pointerId,d:0}});
-  B.addEventListener('pointermove',e=>{if(!g||g.end||e.pointerId!==g.p)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){g=null;return}if(Math.abs(dy)<9)return;g.on=true;lift();try{B.setPointerCapture(g.p)}catch(x){}}
-    g.d=dy;if(dy>0&&g.h){rise(0);fold(Math.min(1,dy/g.h))}else{if(g.h)fold(0);rise(dy<0?Math.max(-96,dy*.55):Math.min(12,dy*.12))}});
-  const done=async e=>{if(!g||g.end||e.pointerId!==g.p)return;if(!g.on){g=null;return}g.end=true;eat=true;setTimeout(()=>eat=false,60);const v=g.d/Math.max(1,e.timeStamp-g.t),ok=e.type==='pointerup';
-    if(g.d>0&&g.h){const p=Math.min(1,g.d/g.h),go1=ok&&(p>.45||v>.45);await run1(p,go1?1:0,170,fold);if(go1)$('last-x').onclick();fold(0)}
-    else{const y=g.d<0?Math.max(-96,g.d*.55):Math.min(12,g.d*.12),up=ok&&(g.d<-60||g.d<-24&&v<-.45);if(up){await go('log');if(pane==='log'&&!wide()){rise(0);await slide($('p-log'),'translateY(88%)','none',280)}else await run1(y,0,170,rise)}else await run1(y,0,170,rise);rise(0)}
+  B.addEventListener('pointermove',e=>{if(!g||g.end||e.pointerId!==g.p)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){g=null;return}if(Math.abs(dy)<9)return;g.on=true;lift();try{B.setPointerCapture(g.p)}catch(x){}
+      if(dy<0&&!g.h&&lastOne(true)){g.h=E.offsetHeight;g.up=true}}
+    g.d=dy;if(g.up){const p=Math.min(1,Math.max(0,1+dy/g.h));fold(p||.001);rise(-dy>g.h?Math.max(-14,(dy+g.h)*.12):0)}else if(dy>0&&g.h){rise(0);fold(Math.min(1,dy/g.h))}else{if(g.h)fold(0);rise(Math.max(-14,Math.min(12,dy*.12)))}});
+  const hide=()=>{const it=newest();if(it)setLast(it,false);lastOne()},reveal=async()=>{if(!newest()){toast('読み取ったコードはまだありません');return false}if(!await unlock())return false;setLast(newest(),true);return lastOne()};
+  const grow=async()=>{if(!await reveal())return;g={h:E.offsetHeight,end:true};await run1(1,0,200,fold);fold(0);g=null};
+  $('grab').onclick=async()=>{if(g?.end)return;if(E.hidden){await grow();return}g={h:E.offsetHeight,end:true};await run1(0,1,170,fold);hide();fold(0);g=null};
+  const done=async e=>{if(!g||g.end||e.pointerId!==g.p)return;if(!g.on){g=null;return}g.end=true;eat=true;setTimeout(()=>eat=false,60);const v=g.d/Math.max(1,e.timeStamp-g.t),ok=e.type==='pointerup';rise(0);
+    if(g.up){const p=Math.min(1,Math.max(0,1+g.d/g.h)),yes=ok&&(p<.55||v<-.4);await run1(p,yes?0:1,170,fold);if(yes)setLast(newest(),true);lastOne();fold(0)}
+    else if(g.d>0&&g.h){const p=Math.min(1,g.d/g.h),no=ok&&(p>.45||v>.45);await run1(p,no?1:0,170,fold);if(no)hide();fold(0)}
+    else if(ok&&g.d<-40&&!g.h){g=null;await grow();return}
     g=null};
   B.addEventListener('pointerup',done);B.addEventListener('pointercancel',done);B.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
   /* 履歴：上の色の部分、または一覧のいちばん上で下へ */
