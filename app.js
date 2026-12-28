@@ -270,7 +270,7 @@ async function start(){stop();const me=run;hire();wake();tally.clear();runDraw()
     const team=await Promise.race([hire(),new Promise(r=>setTimeout(r,6000)).then(async()=>{const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})]),last=new Map;let turn=0;
     const work=async w=>{const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
       while(me===run){const W=v.videoWidth,H=v.videoHeight;if(!W){await new Promise(r=>setTimeout(r,40));continue}
-        const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],q=L.c===1?null:Math.max(W,H)*L.c,cw=q?Math.min(W,q):W,ch=q?Math.min(H,q):H,k=Math.min(L.c<.5?2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
+        const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],sq=Math.min(W,H),q=Math.min(sq,L.c===1?sq:Math.max(W,H)*L.c),cw=q,ch=q,k=Math.min(L.c<.5?2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
         const r=await w.run(g.getImageData(0,0,cv.width,cv.height),{...opts(many()?8:1),tryHarder:!!L.h,tryRotate:!!L.h||L.c===1&&S.boost,tryInvert:!!L.h,tryDownscale:true,tryDenoise:!!L.d,binarizer:L.b||'LocalAverage'});if(me!==run)return;
         if(r.length&&!many()){stop();await go('');found(r);return}
         for(const x of r){const n=Date.now(),was=last.get(x.text)||0;last.set(x.text,n);if(n-was<2200)continue;signal();const it=await take(x),o=tally.get(it.text)||{n:0};tally.delete(it.text);const e={it,n:o.n+1,s:''};tally.set(it.text,e);runDraw();if(S.stock)send(it.text).then(s=>{e.s=s;runDraw()})}
