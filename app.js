@@ -159,7 +159,7 @@ const writeMemo=async it=>{const v=await ask('ひとことメモ',{value:it.memo
 /* ホーム：最後に読んだものへメモを書く入口。読むときの流れは止めない */
 /* ホームの「さっき読み取ったコード」。読むと出て、下へスワイプでしまい、上へスワイプでまた出る */
 const newest=()=>items.reduce((a,x)=>x.made||a&&a.at>=x.at?a:x,null),setLast=(it,on)=>LS('qrnote.last',{k:it.id+it.at,on,t:Date.now()});let lkey='';
-function lastOne(peek){const it=newest(),m=LS('qrnote.last'),ok=!!it&&(!S.lock||open)&&(peek===true||m?.on&&m.k===it.id+it.at&&Date.now()-m.t<864e5);$('last').hidden=!ok;$('grab').setAttribute('aria-expanded',ok);if(!ok)return false;
+function lastOne(peek){const it=newest(),m=LS('qrnote.last'),ok=!!it&&(!S.lock||open)&&(peek===true||m?.on&&m.k===it.id+it.at&&Date.now()-m.t<864e5);$('last').hidden=!ok;$('grab').hidden=!it;$('grab').setAttribute('aria-expanded',ok);if(!ok)return false;
   $('last-w').innerHTML=`<span>${esc(title(it))}<small>${it.memo?esc(it.memo):esc(kind(it)==='リンク'?'URL':kind(it))+'　'+stamp(it.at).slice(-5)}</small></span>`;$('last-w').onclick=()=>show(it,'');$('last-m').innerHTML=I.edit;$('last-m').onclick=()=>writeMemo(it);$('last-q').onclick=()=>full(it);
   const key=[it.id,it.text,it.fmt].join('|');if(key!==lkey){lkey=key;const q=$('last-q');q.innerHTML=I[kind(it)]||I.scan||'';const f=TYPES[it.fmt]&&it.fmt!=='DataBarExp'?it.fmt:'QRCode';paint(it.text,{...PLAIN,...it.look,fmt:f},240).then(c=>{if(key===lkey){const i=new Image;i.alt='';i.src=c.toDataURL();q.replaceChildren(i)}}).catch(()=>{})}return true}
 function draw(){lastOne();
@@ -459,11 +459,11 @@ let again=false,left=0;
   const fold=p=>{const gap=parseFloat(getComputedStyle(B).rowGap)||0;E.style.cssText=p?`height:${g.h*(1-p)}px;margin-top:${-gap*p}px;opacity:${Math.max(0,1-p*1.3)};overflow:hidden;border-width:${1-p}px`:''},rise=y=>B.style.transform=y?`translateY(${y}px)`:'';
   const slide=(el,a,b,ms)=>calm()?Promise.resolve():el.animate([{transform:a},{transform:b}],{duration:ms,easing:EZ}).finished.catch(()=>{});
   const run1=(from,to,ms,f)=>new Promise(k=>{if(calm()){f(to);k();return}const t0=performance.now(),st=()=>{const t=Math.min(1,(performance.now()-t0)/ms);f(from+(to-from)*(1-(1-t)**3));t<1?requestAnimationFrame(st):k()};st()});
-  B.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.button&&!g?.end)g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:E.hidden?0:E.offsetHeight,p:e.pointerId,d:0}});
+  B.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.button&&!g?.end&&newest())g={x:e.clientX,y:e.clientY,t:e.timeStamp,h:E.hidden?0:E.offsetHeight,p:e.pointerId,d:0}});
   B.addEventListener('pointermove',e=>{if(!g||g.end||e.pointerId!==g.p)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.on){if(Math.abs(dx)>12&&Math.abs(dx)>Math.abs(dy)){g=null;return}if(Math.abs(dy)<9)return;g.on=true;lift();try{B.setPointerCapture(g.p)}catch(x){}
       if(dy<0&&!g.h&&lastOne(true)){g.h=E.offsetHeight;g.up=true}}
     g.d=dy;if(g.up){const p=Math.min(1,Math.max(0,1+dy/g.h));fold(p||.001);rise(-dy>g.h?Math.max(-14,(dy+g.h)*.12):0)}else if(dy>0&&g.h){rise(0);fold(Math.min(1,dy/g.h))}else{if(g.h)fold(0);rise(Math.max(-14,Math.min(12,dy*.12)))}});
-  const hide=()=>{const it=newest();if(it)setLast(it,false);lastOne()},reveal=async()=>{if(!newest()){toast('読み取ったコードはまだありません');return false}if(!await unlock())return false;setLast(newest(),true);return lastOne()};
+  const hide=()=>{const it=newest();if(it)setLast(it,false);lastOne()},reveal=async()=>{if(!newest()||!await unlock())return false;setLast(newest(),true);return lastOne()};
   const grow=async()=>{if(!await reveal())return;g={h:E.offsetHeight,end:true};await run1(1,0,200,fold);fold(0);g=null};
   $('grab').onclick=async()=>{if(g?.end)return;if(E.hidden){await grow();return}g={h:E.offsetHeight,end:true};await run1(0,1,170,fold);hide();fold(0);g=null};
   const done=async e=>{if(!g||g.end||e.pointerId!==g.p)return;if(!g.on){g=null;return}g.end=true;eat=true;setTimeout(()=>eat=false,60);const v=g.d/Math.max(1,e.timeStamp-g.t),ok=e.type==='pointerup';rise(0);
