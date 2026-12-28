@@ -177,7 +177,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 </style>
 <section class="panel" id="p-set" aria-label="設定" hidden><div class="in"><div class="ph"><button class="bk" id="set-back" aria-label="もどる"></button><h1 id="set-h">設定</h1><button data-close aria-label="とじる" class="x"></button></div><div id="settings"></div><div class="copy end"><span class="cr">© 2026 eduwithdai. All rights reserved.</span></div></div></section>
 <section class="panel" id="p-about" aria-label="このアプリについて" hidden><div class="in"><div class="ph"><h1>QRノートについて</h1><button data-close aria-label="とじる" class="x"></button></div>
-  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.21<br><small id="dim" style="color:var(--sub)"></small></p>
+  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.22<br><small id="dim" style="color:var(--sub)"></small></p>
   <div class="tabs" id="atabs"></div>
   <div style="overflow:auto"><ul data-ab="できること"><li>カメラ、写真、続けてスキャン</li><li>えらんだ写真をアプリの中で見る（新しい60枚まで）</li><li>9つの配色、ロゴ、背景、形を変えたコード作成</li><li>SNS、動画、住所、支払いなど18種類のコード作成</li><li>圧縮したコード、パスワード付きのコード</li><li>履歴のひとことメモ</li><li>履歴のフォルダ分け、検索、同期、ロック、書き出し</li><li>短縮URLなど、注意したいリンクの表示</li><li>在庫スキャナーモード</li><li>コードの全画面表示と種類の切り替え</li></ul>
   <ul data-ab="対応コード" hidden><li>二次元：QRコード、マイクロQR、rMQR、データマトリクス、アステカ、PDF417</li><li>バーコード：EAN-13、EAN-8、UPC-A、UPC-E、Code 39、Code 93、Code 128、Codabar、ITF</li><li>GS1 DataBar：標準、Limited、Expanded（Expandedは読み取りだけ）</li></ul>
@@ -192,7 +192,7 @@ dialog{border:0;padding:22px;background:var(--bg);color:var(--ink);width:min(100
 #t-memo{width:100%;justify-content:flex-start;text-align:left;background:var(--soft);padding:8px 14px;margin:0 0 12px;font-size:15px;overflow-wrap:anywhere}#t-memo svg{width:20px;height:20px;color:var(--acc)}#t-memo.no{color:var(--sub)}
 #warn{font-size:14px;margin:0 0 14px;padding:0;list-style:none}#warn li{color:var(--acc)}#warn .dest{color:var(--sub)}
 #go{display:grid;gap:8px}.tl{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px}.tl button{flex-direction:column;gap:2px;font-size:13px;height:62px;padding:0}
-#menu .mi{width:100%;justify-content:space-between;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px;min-height:52px}
+#menu .fi{position:relative;overflow:hidden}.fi input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:60px;cursor:pointer}#menu .mi{width:100%;justify-content:space-between;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px;min-height:52px}
 #full{width:100%;height:var(--h,100%);max-height:none;border-radius:0;margin:0;background:#fff;color:#222}#full[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:14px}#full img{max-width:100%;max-height:100%;margin:auto;display:block}#full .note{color:#555;text-align:center;overflow-wrap:anywhere}
 #fullf{border:1px solid #ccc;font-size:15px}
 .pal #b-cam{--mark:var(--o1)}.pal #b-photo{background:var(--c2);color:var(--o2);--mark:var(--o2)}.pal #b-make{background:var(--c3);color:var(--o3);--mark:var(--o3)}
@@ -204,7 +204,7 @@ dialog{border:0;padding:22px;background:var(--bg);color:var(--ink);width:min(100
 .pals i{width:32px;height:32px;border-radius:50%;background:var(--c);margin-left:-17px;mix-blend-mode:multiply}.pals i:first-child{margin-left:0}.pals.s i{width:26px;height:26px;margin-left:-15px}.pals.s i:first-child{margin-left:0}
 #toast{pointer-events:none;position:fixed;inset:auto auto calc(26px - var(--gap,0px)) 50%;transform:translateX(-50%);margin:0;border:0;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 8px 4px 18px;min-height:48px;font-size:15px;width:max-content;max-width:calc(100% - 32px)}#toast:popover-open{display:flex;align-items:center;gap:6px}#toast button{font-weight:700;pointer-events:auto}
 </style>
-<input class="sr" id="imp" type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" tabindex="-1" aria-hidden="true">
+
 <dialog id="sheet" aria-label="スキャン結果"><div class="dt"><span id="meta"></span><button class="x" aria-label="とじる"></button></div>
   <input id="name" aria-label="名前" autocomplete="off"><div id="body"></div><button id="t-memo"></button><ul id="warn"></ul><div id="go"></div>
   <div class="tl"><button id="t-copy"></button><button id="t-star"></button><button id="t-full"></button><button id="t-mv"></button><button id="t-qr"></button><button id="t-del"></button></div></dialog>
