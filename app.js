@@ -198,7 +198,9 @@ function exportAs(a){const c=s=>'"'+String(s).replace(/"/g,'""')+'"',H=['日時'
 let cur=null;
 let plain='';
 const memoBtn=()=>{const b=$('t-memo');b.hidden=!items.some(x=>x.id===cur.id);b.className=cur.memo?'':'no';b.innerHTML=I.edit+`<span>${esc(cur.memo||'ひとことメモ')}</span>`};$('t-memo').onclick=async()=>{const n=await writeMemo(cur);if(n){cur=n;memoBtn()}};
-/* Wi-Fiとパスキー：Webアプリからは直接つなげないので、読んだ中身を画像のコードで出し、iPhoneの「画像のQRコードを長押し」の機能にまかせる */
+/* パスキー：標準カメラをひらく公式のリンクはないので、本人が作ったショートカットを動かしてカメラをひらく（コードの中身は渡さない） */
+const CAMCUT='カメラをひらく';
+/* Wi-Fi：Webアプリからは直接つなげないので、読んだ中身を画像のコードで出し、iPhoneの「画像のQRコードを長押し」の機能にまかせる */
 let hseq=0;async function hold(it,cap){const me=++hseq,f=$('hold');f.hidden=!cap;f.replaceChildren();if(!cap)return;const i=new Image,c=document.createElement('figcaption');i.alt='長押しするQRコード';i.width=i.height=160;i.draggable=false;c.textContent=cap;f.append(i,c);
   try{const v=await paint(it.text.trim(),{...PLAIN,fmt:'QRCode'},704);if(me===hseq)i.src=v.toDataURL()}catch(e){if(me===hseq)f.hidden=true}}
 function show(it,head){cur=it;plain='';memoBtn();const k=kind(it),t=it.text.trim();
@@ -210,9 +212,9 @@ function show(it,head){cur=it;plain='';memoBtn();const k=kind(it),t=it.text.trim
   if(k==='位置'){const q=encodeURIComponent(t.slice(4).split('?')[0]);g=btn('https://www.google.com/maps/search/?api=1&query='+q,'Googleマップで見る')+btn('https://maps.apple.com/?q='+q,'Appleマップで見る',1)}
   if(k==='Wi-Fi'&&wifi(t).P)g=ac('pw','パスワードをコピー');if(k==='予定')g=ac('ics','カレンダー用ファイルを保存');if(k==='暗号')g=ac('open','パスワードを入れてひらく');
   if(k==='連絡先'){const c=card(t);g=(inClaude?'':ac('vcf','連絡先ファイルを保存'))+(c.tel?btn('tel:'+c.tel,'電話をかける',1):'')+(c.mail?btn('mailto:'+c.mail,'メールを書く',1):'')+(inClaude&&c.tel?ac('ctel','電話番号をコピー'):'')}
-  const key=k==='パスキー';if(key){const q=keyInfo(t),old=q?.at&&Date.now()-q.at>6e5;w=q?`${old?'<li>時間がたっているので、使えないかもしれません。相手の画面でコードを出しなおしてください。</li>':''}<li>自分の目の前の画面に出したコードだけに使ってください。</li>`:'';if(q)w+='<li>メニューが出ないときは、iPhoneのカメラで読み取ってください。</li>'}
+  const key=k==='パスキー';if(key){const q=keyInfo(t),old=q?.at&&Date.now()-q.at>6e5;w=q?`${old?'<li>時間がたっているので、使えないかもしれません。相手の画面でコードを出しなおしてください。</li>':''}<li>自分の目の前の画面に出したコードだけに使ってください。</li>`:'';if(q&&!inClaude){w+=`<li>カメラがひらかないときは、ショートカットアプリに「${CAMCUT}」があるか確かめてください。</li>`;g=`<a class="btn dark" href="shortcuts://run-shortcut?name=${encodeURIComponent(CAMCUT)}">iPhoneのカメラで読み取る</a>`}}
   $('sheet').classList.toggle('key',key&&!items.some(x=>x.id===it.id));
-  hold(it,inClaude?'':k==='Wi-Fi'&&wifi(t).S?'コードを長押しして、出てきたメニューからつなぐ':key&&keyInfo(t)?'コードを長押しして、出てきたメニューからパスキーを使う':'');
+  hold(it,inClaude?'':k==='Wi-Fi'&&wifi(t).S?'コードを長押しして、出てきたメニューからつなぐ':'');
   $('warn').innerHTML=w;$('go').innerHTML=g;
   for(const[i,c,l]of[['copy','copy','コピー'],['full','full','全画面'],['mv','mv','フォルダ'],['qr','edit','編集'],['del','del','削除']])$('t-'+i).innerHTML=I[c]+l;star();if(!$('sheet').open)$('sheet').showModal()}
 const star=()=>{const b=$('t-star');b.innerHTML=ic(STAR,'sv')+'お気に入り';b.firstChild.style.color=cur.fav?'var(--acc)':'';b.setAttribute('aria-pressed',!!cur.fav)};
