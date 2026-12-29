@@ -133,6 +133,12 @@ const unseal=async(t,pw)=>{const u=u45(t.slice(5));return unzip(new Uint8Array(a
 const wifi=t=>{const o={};for(const m of t.slice(5).matchAll(/([A-Z]):((?:\\.|[^;\\])*);/g))o[m[1]]=m[2].replace(/\\(.)/g,'$1');return o};
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
 const kind=it=>{const t=it.text.trim();for(const[r,k]of[[/^https?:\/\//i,'リンク'],[/^WIFI:/i,'Wi-Fi'],[/^mailto:|^MATMSG:/i,'メール'],[/^sms(to)?:/i,'SMS'],[/^tel:/i,'電話'],[/^geo:/i,'位置'],[/^BEGIN:VCARD|^MECARD:/i,'連絡先'],[/^BEGIN:(VEVENT|VCALENDAR)/i,'予定'],[/^facetime(-audio)?:/i,'FaceTime'],[/^shortcuts:/i,'ショートカット'],[/^FIDO:/i,'パスキー'],[/^QRNE:/,'暗号']])if(r.test(t))return k;return LINEAR.concat('DataBarExp').includes(it.fmt)||/^(EAN|UPC|ISBN|Code|Data[Bb]ar|ITF)/.test(it.fmt||'')?'バーコード':'文字'};
+/* パスキー用のコード（FIDO:/＋数字）。処理できるのは端末のOSだけなので、読み取って渡す。一度きりの合図なので、履歴・コピー・写真には残さない */
+const isKey=t=>/^FIDO:/i.test(t.trim());
+function keyInfo(t){const m=t.trim().match(/^FIDO:\/(\d{20,1200})$/i);if(!m)return null;const o={url:'FIDO:/'+m[1],at:0,op:''},B=[],L={3:1,5:2,8:3,10:4,13:5,15:6,17:7};
+  try{for(let i=0;i<m[1].length;i+=17){const c=m[1].slice(i,i+17),n=L[c.length];if(!n)throw 0;let v=BigInt(c);for(let k=0;k<n;k++){B.push(Number(v&255n));v>>=8n}if(v)throw 0}
+    let i=0;const rd=()=>{const b=B[i++],T=b>>5;let n=b&31;if(b===undefined||n>27&&T!==7)throw 0;if(n>=24&&n<=27){const k=1<<n-24;n=0;for(let j=0;j<k;j++)n=n*256+B[i++]}if(T===0)return n;if(T===1)return-1-n;if(T===2||T===3){const a=B.slice(i,i+=n);return T===3?String.fromCharCode(...a):a}if(T===4)return Array.from({length:n},rd);if(T===5){const q={};for(let j=0;j<n;j++){const k=rd();q[k]=rd()}return q}return b===0xf5?true:b===0xf4?false:null};
+    const q=rd();if(typeof q[3]==='number')o.at=q[3]*1000;if(typeof q[5]==='string')o.op=q[5]}catch(e){}return o}
 const KN=['リンク','文字','連絡先','Wi-Fi','メール','SMS','電話','位置','予定','バーコード','暗号','パスキー','FaceTime','ショートカット'];
 const cutName=t=>{try{return new URL(t).searchParams.get('name')||t}catch(e){return t}};
 const un=s=>s.replace(/\\n/gi,'\n').replace(/\\(.)/g,'$1');
@@ -145,7 +151,7 @@ const read=it=>{const t=it.text.trim(),k=kind(it),L=a=>a.filter(x=>x[1]).map(x=>
   if(k==='連絡先'){const c=card(t);return L([['名前',c.name],['所属',c.org],['電話',c.tel],['メール',c.mail],['サイト',c.url]])||t}
   if(k==='予定'){const e=ev(t);return L([['予定',e.t],['開始',e.s],['終了',e.e],['場所',e.l]])||t}
   if(k==='SMS'){const s=sms(t);return s.n+(s.b?'\n'+s.b:'')}if(k==='メール')return mail(t).txt;if(k==='FaceTime'){let x=t.replace(/^[^:]*:(\/\/)?/,'');try{x=decodeURIComponent(x)}catch(e){}return x+(/^facetime-audio/i.test(t)?'\n音声だけ':'')}if(k==='ショートカット')return cutName(t);if(k==='電話')return t.slice(4);if(k==='位置')return t.slice(4).split('?')[0].replace(',','、');
-  if(k==='暗号')return'パスワードで守られています';if(k==='パスキー')return'パスキー用のコードです。iPhoneのカメラで読み取ってください';return t};
+  if(k==='暗号')return'パスワードで守られています';if(k==='パスキー'){const q=keyInfo(t);return q?q.op==='mc'?'パスキーを登録するコード':q.op==='ga'?'パスキーでログインするコード':'パスキー用のコード':'パスキー用のコードですが、中身がこわれています'}return t};
 const title=it=>it.name||(kind(it)==='リンク'?host(it.text.trim()):read(it).split('\n')[0].slice(0,60));
 const stamp=a=>{const d=new Date(a),z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}/${z(d.getMonth()+1)}/${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
 const SHORT=/^(bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|buff\.ly|x\.gd|qr\.paps\.jp|onl\.(la|tl|sc|bz|jp)|ux\.nu|00m\.in|urx\d?\.\w+|rebrand\.ly|cutt\.ly|lnkd\.in|youtu\.be|amzn\.to|lin\.ee|qr\.quel\.jp|me-qr\.com|qrco\.de|v\.gd|t\.ly)$/i;
@@ -201,6 +207,8 @@ function show(it,head){cur=it;plain='';memoBtn();const k=kind(it),t=it.text.trim
   if(k==='位置'){const q=encodeURIComponent(t.slice(4).split('?')[0]);g=btn('https://www.google.com/maps/search/?api=1&query='+q,'Googleマップで見る')+btn('https://maps.apple.com/?q='+q,'Appleマップで見る',1)}
   if(k==='Wi-Fi'&&wifi(t).P)g=ac('pw','パスワードをコピー');if(k==='予定')g=ac('ics','カレンダー用ファイルを保存');if(k==='暗号')g=ac('open','パスワードを入れてひらく');
   if(k==='連絡先'){const c=card(t);g=(inClaude?'':ac('vcf','連絡先ファイルを保存'))+(c.tel?btn('tel:'+c.tel,'電話をかける',1):'')+(c.mail?btn('mailto:'+c.mail,'メールを書く',1):'')+(inClaude&&c.tel?ac('ctel','電話番号をコピー'):'')}
+  const key=k==='パスキー';if(key){const q=keyInfo(t),old=q?.at&&Date.now()-q.at>6e5;w=q?`${old?'<li>時間がたっているので、使えないかもしれません。相手の画面でコードを出しなおしてください。</li>':''}<li>自分の目の前の画面に出したコードだけに使ってください。</li>${inClaude?'<li>ここからは使えません。iPhoneのカメラで読み取ってください。</li>':'<li>ひらかないときは、iPhoneのカメラで読み取ってください。</li>'}`:'';if(q&&!inClaude)g=`<a class="btn dark" href="${esc(q.url)}">パスキーを使う</a>`}
+  $('sheet').classList.toggle('key',key&&!items.some(x=>x.id===it.id));
   $('warn').innerHTML=w;$('go').innerHTML=g;
   for(const[i,c,l]of[['copy','copy','コピー'],['full','full','全画面'],['mv','mv','フォルダ'],['qr','edit','編集'],['del','del','削除']])$('t-'+i).innerHTML=I[c]+l;star();if(!$('sheet').open)$('sheet').showModal()}
 const star=()=>{const b=$('t-star');b.innerHTML=ic(STAR,'sv')+'お気に入り';b.firstChild.style.color=cur.fav?'var(--acc)':'';b.setAttribute('aria-pressed',!!cur.fav)};
@@ -230,9 +238,9 @@ let ac;const wake=()=>{try{ac??=new AudioContext;if(ac.state==='suspended')ac.re
 function signal(){if(S.vib)navigator.vibrate?.(60);if(S.snd&&ac)try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=1040;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}}
 async function take(r){let text=r.text,z;if(text.startsWith('QRNZ:'))try{text=await unzip(u45(text.slice(5)));z=true}catch(e){}
   const f=String(r.format),fmt=TYPES[f]?f:Object.keys(TYPES).sort((a,b)=>b.length-a.length).find(t=>f.replace(/[-_ ]/g,'').toLowerCase().includes(t.toLowerCase()))||f,old=items.find(x=>x.text===text&&!x.made);
-  const it=old?{...old,at:Date.now(),n:(old.n||1)+1}:{id:crypto.randomUUID(),text,fmt,at:Date.now(),n:1,...(z&&{z}),...(fol&&!S.lock&&{folder:fol})};if(S.log){setLast(it,true);put(it)}return it}
+  const it=old?{...old,at:Date.now(),n:(old.n||1)+1}:{id:crypto.randomUUID(),text,fmt,at:Date.now(),n:1,...(z&&{z}),...(fol&&!S.lock&&{folder:fol})};if(S.log&&!isKey(text)){setLast(it,true);put(it)}return it}
 let later1='';addEventListener('click',e=>{if(!later1)return;const t=later1;later1='';if(e.target.closest('#t-copy,[data-a=pw]'))return;navigator.clipboard?.writeText(t).then(()=>toast('コピーしました'),()=>{})},true);
-async function found(rs){signal();const a=[];for(const r of rs)a.push(await take(r));const it=a[0];if(S.copy&&kind(it)!=='暗号')navigator.clipboard?.writeText(a.map(x=>x.text).join('\n')).then(()=>toast('コピーしました'),()=>{later1=a.map(x=>x.text).join('\n');toast('画面にふれるとコピーします')});
+async function found(rs){signal();const fk=rs.find(r=>isKey(r.text));if(fk)rs=[fk];const a=[];for(const r of rs)a.push(await take(r));const it=a[0];if(S.copy&&!fk&&kind(it)!=='暗号')navigator.clipboard?.writeText(a.map(x=>x.text).join('\n')).then(()=>toast('コピーしました'),()=>{later1=a.map(x=>x.text).join('\n');toast('画面にふれるとコピーします')});
   show(it,a.length>1?`${a.length}件スキャンしました（ほかは履歴にあります）`:'');
   if(a.length===1&&S.jump&&!inClaude&&kind(it)==='リンク'&&!(S.dest&&look(it.text.trim()).w.length))setTimeout(()=>location.assign(it.text.trim()),300)}
 
@@ -278,6 +286,7 @@ async function start(){stop();const me=run;hire();wake();tally.clear();runDraw()
       while(me===run){const W=v.videoWidth,H=v.videoHeight;if(!W){await new Promise(r=>setTimeout(r,40));continue}
         const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],sq=Math.min(W,H),q=Math.min(sq,L.c===1?sq:Math.max(W,H)*L.c),cw=q,ch=q,k=Math.min(L.c<.5?2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
         const r=await w.run(g.getImageData(0,0,cv.width,cv.height),{...opts(many()?8:1),tryHarder:!!L.h,tryRotate:!!L.h||L.c===1&&S.boost,tryInvert:!!L.h,tryDownscale:true,tryDenoise:!!L.d,binarizer:L.b||'LocalAverage'});if(me!==run)return;
+        const fk=many()&&r.find(x=>isKey(x.text));if(fk){stop();await go('');found([fk]);return}
         if(r.length&&!many()){stop();await go('');found(r);return}
         for(const x of r){const n=Date.now(),was=last.get(x.text)||0;last.set(x.text,n);if(n-was<2200)continue;signal();const it=await take(x),o=tally.get(it.text)||{n:0};tally.delete(it.text);const e={it,n:o.n+1,s:''};tally.set(it.text,e);runDraw();if(S.stock)send(it.text).then(s=>{e.s=s;runDraw()})}
         await new Promise(r=>setTimeout(r,8))}};
@@ -290,7 +299,7 @@ $('multi').onclick=()=>{multi=!multi;$('multi').setAttribute('aria-pressed',mult
 const pic=f=>new Promise((ok,ng)=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);ng()};i.src=u});
 const fit=(im,max)=>{const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,im.naturalWidth*s|0);c.height=Math.max(1,im.naturalHeight*s|0);c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);return c};
 $('photo').onchange=$('shot').onchange=async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;toast('読み取っています');const lib=e.target.id==='photo',all=new Map;let broke=false,kept=0;
-  for(const f of fs)try{const im=await pic(f);let r=[],c;for(const m of[1600,3200,800,480]){c=fit(im,m);r=await scan(c,20);if(r.length)break}r.forEach(x=>all.set(x.text,x));if(lib&&S.pics&&S.log){await keepPic(im,r,c);kept++}}catch(x){broke=true}
+  for(const f of fs)try{const im=await pic(f);let r=[],c;for(const m of[1600,3200,800,480]){c=fit(im,m);r=await scan(c,20);if(r.length)break}r.forEach(x=>all.set(x.text,x));if(lib&&S.pics&&S.log&&!r.some(x=>isKey(x.text))){await keepPic(im,r,c);kept++}}catch(x){broke=true}
   if(kept)drawPics();
   if(all.size){$('toast').hidePopover();if(!$('p-scan').hidden)await go('');found([...all.values()])}else toast(broke?'画像を読みこめませんでした':'コードが見つかりませんでした。大きく写してみてください')};
 
