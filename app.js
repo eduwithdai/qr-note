@@ -133,9 +133,9 @@ const unseal=async(t,pw)=>{const u=u45(t.slice(5));return unzip(new Uint8Array(a
 const wifi=t=>{const o={};for(const m of t.slice(5).matchAll(/([A-Z]):((?:\\.|[^;\\])*);/g))o[m[1]]=m[2].replace(/\\(.)/g,'$1');return o};
 const host=u=>{try{return new URL(u).hostname}catch(e){return u}};
 const kind=it=>{const t=it.text.trim();for(const[r,k]of[[/^https?:\/\//i,'リンク'],[/^WIFI:/i,'Wi-Fi'],[/^mailto:|^MATMSG:/i,'メール'],[/^sms(to)?:/i,'SMS'],[/^tel:/i,'電話'],[/^geo:/i,'位置'],[/^BEGIN:VCARD|^MECARD:/i,'連絡先'],[/^BEGIN:(VEVENT|VCALENDAR)/i,'予定'],[/^facetime(-audio)?:/i,'FaceTime'],[/^shortcuts:/i,'ショートカット'],[/^FIDO:/i,'パスキー'],[/^QRNE:/,'暗号']])if(r.test(t))return k;return LINEAR.concat('DataBarExp').includes(it.fmt)||/^(EAN|UPC|ISBN|Code|Data[Bb]ar|ITF)/.test(it.fmt||'')?'バーコード':'文字'};
-/* パスキー用のコード（FIDO:/＋数字）。処理できるのは端末のOSだけなので、読み取って渡す。一度きりの合図なので、履歴・コピー・写真には残さない */
+/* パスキー用のコード（FIDO:/＋数字）。処理できるのは端末のOSだけ。iPhoneはWebアプリからのFIDO:リンクを受けつけない（実機で確認）ので、何のコードかを伝えて案内する。一度きりの合図なので、履歴・コピー・写真には残さない */
 const isKey=t=>/^FIDO:/i.test(t.trim());
-function keyInfo(t){const m=t.trim().match(/^FIDO:\/(\d{20,1200})$/i);if(!m)return null;const o={url:'FIDO:/'+m[1],at:0,op:''},B=[],L={3:1,5:2,8:3,10:4,13:5,15:6,17:7};
+function keyInfo(t){const m=t.trim().match(/^FIDO:\/(\d{20,1200})$/i);if(!m)return null;const o={at:0,op:''},B=[],L={3:1,5:2,8:3,10:4,13:5,15:6,17:7};
   try{for(let i=0;i<m[1].length;i+=17){const c=m[1].slice(i,i+17),n=L[c.length];if(!n)throw 0;let v=BigInt(c);for(let k=0;k<n;k++){B.push(Number(v&255n));v>>=8n}if(v)throw 0}
     let i=0;const rd=()=>{const b=B[i++],T=b>>5;let n=b&31;if(b===undefined||n>27&&T!==7)throw 0;if(n>=24&&n<=27){const k=1<<n-24;n=0;for(let j=0;j<k;j++)n=n*256+B[i++]}if(T===0)return n;if(T===1)return-1-n;if(T===2||T===3){const a=B.slice(i,i+=n);return T===3?String.fromCharCode(...a):a}if(T===4)return Array.from({length:n},rd);if(T===5){const q={};for(let j=0;j<n;j++){const k=rd();q[k]=rd()}return q}return b===0xf5?true:b===0xf4?false:null};
     const q=rd();if(typeof q[3]==='number')o.at=q[3]*1000;if(typeof q[5]==='string')o.op=q[5]}catch(e){}return o}
@@ -207,7 +207,7 @@ function show(it,head){cur=it;plain='';memoBtn();const k=kind(it),t=it.text.trim
   if(k==='位置'){const q=encodeURIComponent(t.slice(4).split('?')[0]);g=btn('https://www.google.com/maps/search/?api=1&query='+q,'Googleマップで見る')+btn('https://maps.apple.com/?q='+q,'Appleマップで見る',1)}
   if(k==='Wi-Fi'&&wifi(t).P)g=ac('pw','パスワードをコピー');if(k==='予定')g=ac('ics','カレンダー用ファイルを保存');if(k==='暗号')g=ac('open','パスワードを入れてひらく');
   if(k==='連絡先'){const c=card(t);g=(inClaude?'':ac('vcf','連絡先ファイルを保存'))+(c.tel?btn('tel:'+c.tel,'電話をかける',1):'')+(c.mail?btn('mailto:'+c.mail,'メールを書く',1):'')+(inClaude&&c.tel?ac('ctel','電話番号をコピー'):'')}
-  const key=k==='パスキー';if(key){const q=keyInfo(t),old=q?.at&&Date.now()-q.at>6e5;w=q?`${old?'<li>時間がたっているので、使えないかもしれません。相手の画面でコードを出しなおしてください。</li>':''}<li>自分の目の前の画面に出したコードだけに使ってください。</li>${inClaude?'<li>ここからは使えません。iPhoneのカメラで読み取ってください。</li>':'<li>ひらかないときは、iPhoneのカメラで読み取ってください。</li>'}`:'';if(q&&!inClaude)g=`<a class="btn dark" href="${esc(q.url)}">パスキーを使う</a>`}
+  const key=k==='パスキー';if(key){const q=keyInfo(t),old=q?.at&&Date.now()-q.at>6e5;w=q?`${old?'<li>時間がたっているので、使えないかもしれません。相手の画面でコードを出しなおしてください。</li>':''}<li>自分の目の前の画面に出したコードだけに使ってください。</li>`:'';if(q)w='<li>このアプリからは使えません。iPhoneのカメラで読み取ってください。</li>'+w}
   $('sheet').classList.toggle('key',key&&!items.some(x=>x.id===it.id));
   $('warn').innerHTML=w;$('go').innerHTML=g;
   for(const[i,c,l]of[['copy','copy','コピー'],['full','full','全画面'],['mv','mv','フォルダ'],['qr','edit','編集'],['del','del','削除']])$('t-'+i).innerHTML=I[c]+l;star();if(!$('sheet').open)$('sheet').showModal()}
