@@ -24,6 +24,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.5;stro
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 .copy{border-top:1px solid var(--line);padding-top:10px;text-align:center;font-size:13px;color:var(--sub)}
+@media print{.copy{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-height:600px){.field{margin-bottom:6px!important}.field>span,.lab{margin-bottom:2px!important}.field input,.field select{min-height:42px!important;padding-block:7px!important}.types button{min-height:36px!important}.types{gap:5px!important}.in{padding-top:2px!important}.in::before{inset:48px 0 0!important}.ph{min-height:44px!important;margin-bottom:14px!important}}
 </style></head><body>
@@ -78,7 +79,7 @@ h1{font-size:22px;font-weight:500;line-height:1.3;margin:0}
 #prep{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#fff}
 #p-scan .mark{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;pointer-events:none}
 #p-scan .t,#p-scan .b{z-index:2}#nocam{z-index:1;position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:32px;background:var(--hc)}#nocam p{margin:0;max-width:20em}#nocam .shut{background:var(--ho);color:var(--hc);width:150px;height:150px;border-radius:50%;flex-direction:column;font-weight:700}#nocam .shut svg{width:54px;height:54px;stroke-width:1.2}
-#run{position:absolute;left:14px;right:14px;bottom:100%;z-index:1;background:var(--bg);color:var(--ink);border-radius:16px;max-height:clamp(92px,var(--vh)*16,170px);overflow:auto;padding:4px 16px}#run div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}#run div:last-child{border:0}#run span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#run{position:absolute;left:14px;right:14px;bottom:100%;z-index:1;background:var(--bg);color:var(--ink);border-radius:16px;max-height:clamp(92px,var(--vh)*16,170px);overflow:auto;padding:4px 16px}#run div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}#run div:last-child{border:0}#run i{font-style:normal}#run span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:480px){#p-scan{flex-direction:row}#p-scan .t{flex-direction:column;align-items:flex-start;width:148px;justify-content:flex-start}#p-scan .b{width:170px;justify-content:center;padding:14px}#p-scan .g{white-space:nowrap}#p-scan .btns{flex-direction:column}#box{order:1}#p-scan .b{order:2}#run{bottom:14px;left:auto;width:220px}}
 </style>
 <section class="panel" id="p-scan" aria-label="カメラでスキャン" hidden>
@@ -177,7 +178,7 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 </style>
 <section class="panel" id="p-set" aria-label="設定" hidden><div class="in"><div class="ph"><button class="bk" id="set-back" aria-label="もどる"></button><h1 id="set-h">設定</h1><button data-close aria-label="とじる" class="x"></button></div><div id="settings"></div><div class="copy end"><span class="cr">© 2026 eduwithdai. All rights reserved.</span></div></div></section>
 <section class="panel" id="p-about" aria-label="このアプリについて" hidden><div class="in"><div class="ph"><h1>QRノートについて</h1><button data-close aria-label="とじる" class="x"></button></div>
-  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 8.5<br><small id="dim" style="color:var(--sub)"></small></p>
+  <p style="margin:0 0 6px">コードを読み、つくり、整理する自分用のアプリです。バージョン 9.0<br><small id="dim" style="color:var(--sub)"></small></p>
   <div class="tabs" id="atabs"></div>
   <div style="overflow:auto"><ul data-ab="できること"><li>カメラ、写真、続けてスキャン</li><li>パスキー用のコードの見分け（履歴には残しません）</li><li>えらんだ写真をアプリの中で見る（新しい60枚まで）</li><li>9つの配色、ロゴ、背景、形を変えたコード作成</li><li>SNS、動画、住所、支払いなど18種類のコード作成</li><li>圧縮したコード、パスワード付きのコード</li><li>履歴のひとことメモ</li><li>履歴のフォルダ分け、検索、同期、ロック、書き出し</li><li>短縮URLなど、注意したいリンクの表示</li><li>在庫スキャナーモード</li><li>コードの全画面表示と種類の切り替え</li></ul>
   <ul data-ab="対応コード" hidden><li>二次元：QRコード、マイクロQR、rMQR、データマトリクス、アステカ、PDF417</li><li>バーコード：EAN-13、EAN-8、UPC-A、UPC-E、Code 39、Code 93、Code 128、Codabar、ITF</li><li>GS1 DataBar：標準、Limited、Expanded（Expandedは読み取りだけ）</li></ul>
@@ -215,5 +216,5 @@ dialog{border:0;padding:22px;background:var(--bg);color:var(--ink);width:min(100
 <dialog id="color"><div class="dt"><span>テーマの色</span><button class="x" aria-label="とじる"></button></div><div class="pals" id="pals"></div><button class="quiet" id="rot" style="width:100%;margin-bottom:18px">ボタンの色を入れかえる</button><span class="lab">1色でそろえる</span><div class="sw" id="themes"></div></dialog>
 <div id="toast" popover="manual" role="status"><span></span><button hidden>もどす</button></div>
 
-<script src="qrcode.js"></script><script src="zxing.js"></script><script src="app.js"></script>
+<script src="qrcode.js"></script><script src="zxing.js"></script><script src="parts.js"></script><script src="app.js"></script>
 </body></html>

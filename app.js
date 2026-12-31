@@ -49,6 +49,14 @@ addEventListener('pointerdown',e=>{const el=e.target.closest('button,.btn,label.
 const lift=()=>{if(!held)return;const{el,k,a}=held;held=null;a.cancel();el.animate([{transform:`scale(${k})`},{transform:`scale(${1+(1-k)*.45})`,offset:.45},{transform:'none'}],{duration:280,easing:'ease-out'})};
 addEventListener('pointerup',lift,true);addEventListener('pointercancel',lift,true);
 
+/* ---- 動き（部品：Motion）---- 何が起きたかを伝える分だけ。0.3秒までで、次の操作を待たせない。部品が読めなくても、動きがないだけで使える */
+const move2=(el,from,sec=.26)=>{if(calm()||!window.PARTS)return;try{PARTS.animate(el,from,{type:PARTS.spring,bounce:0,duration:sec})}catch(e){}};
+/* 履歴の行：消すと下の行がつまり、戻すと間があく */
+const lineY=()=>{const m=new Map,L=$('list');if(calm()||!window.PARTS||$('p-log').hidden)return m;const b=L.getBoundingClientRect();for(const e of L.children){if(!e.dataset.line)continue;const r=e.getBoundingClientRect();if(r.top>b.bottom)break;if(r.bottom>=b.top)m.set(e.dataset.line,r.top)}return m};
+const settle=was=>{if(!was.size)return;let d=0;for(const[id,y]of lineY()){const e=$('list').querySelector(`[data-line="${CSS.escape(id)}"]`),o=was.get(id);if(o!==undefined){d=o-y;if(Math.abs(d)>1)move2(e,{transform:[`translateY(${d}px)`,'translateY(0px)']})}else if(d>1)move2(e,{transform:[`translateY(${d}px)`,'translateY(0px)']});else move2(e,{opacity:[0,1]})}};
+/* 結果やメニューは下からすっと出る（出ている途中でも押せる） */
+document.querySelectorAll('dialog:not(#full)').forEach(d=>{const o=d.showModal.bind(d);d.showModal=()=>{o();move2(d,{transform:['translateY(48px)','translateY(0px)'],opacity:[.4,1]},.22)}});
+
 /* 2本指での拡大・縮小を止める（iPhoneは指定だけでは止まらないため） */
 for(const t of['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 for(const t of['touchstart','touchmove'])document.addEventListener(t,e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false,capture:true});
@@ -173,9 +181,9 @@ function lastOne(peek){const it=newest(),m=LS('qrnote.last'),ok=!!it&&(!S.lock||
 function draw(){lastOne();
   if(fol&&!folders.includes(fol))fol='';for(const s of sel)if(!items.some(x=>x.id===s))sel.delete(s);
   $('folder').innerHTML=(fol?I.mv:'')+`<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fol||'すべて')}</span>`+I.down;
-  const a=shown();$('list').innerHTML=a.slice(0,300).map(it=>{const k=kind(it),s=sel.has(it.id);return`<div class="line" data-line="${esc(it.id)}"><span class="bh bl">${ic(STAR)}${it.fav?'はずす':'お気に入り'}</span><span class="bh br">削除${I.del}</span><div class="slide"><button class="row ${s?'sel':''}" data-id="${esc(it.id)}" ${selOn?`aria-pressed="${s}"`:''}><span class="ic" style="${tint(KN.indexOf(k))}">${s?I.ok:I[k]}</span><span><em>${k==='リンク'?'URL':k}</em>${it.name?`<b>${esc(it.name)}</b>`:''}<p>${esc(read(it))}</p>${it.memo?`<p class="mm">${esc(it.memo)}</p>`:''}<small>${stamp(it.at)} • ${it.made?'作成':'スキャン'}${S.cnt?` • ${it.n||1}回`:''}</small></span></button><button class="star" data-star="${esc(it.id)}" aria-pressed="${!!it.fav}" aria-label="お気に入り">${ic(STAR,'sv')}</button></div></div>`}).join('')+(a.length>300?`<p class="none">ほか${a.length-300}件は検索で出せます</p>`:'')||`<p class="none">${items.length?'あてはまる履歴はありません':'まだ履歴はありません'}</p>`;
-  $('r-sel').setAttribute('aria-pressed',selOn);const n=sel.size;$('r-del').disabled=$('r-mv').disabled=!n;$('r-star').disabled=selOn&&!n;$('r-star').setAttribute('aria-pressed',!selOn&&favOnly);$('r-star').setAttribute('aria-label',selOn?'お気に入りに入れる・はずす':'お気に入りだけ表示');$('r-eye').setAttribute('aria-pressed',!!view);$('r-out').disabled=selOn&&!n}
-$('q').oninput=draw;
+  const a=shown(),was=quick?new Map:lineY();$('list').innerHTML=a.slice(0,300).map(it=>{const k=kind(it),s=sel.has(it.id);return`<div class="line" data-line="${esc(it.id)}"><span class="bh bl">${ic(STAR)}${it.fav?'はずす':'お気に入り'}</span><span class="bh br">削除${I.del}</span><div class="slide"><button class="row ${s?'sel':''}" data-id="${esc(it.id)}" ${selOn?`aria-pressed="${s}"`:''}><span class="ic" style="${tint(KN.indexOf(k))}">${s?I.ok:I[k]}</span><span><em>${k==='リンク'?'URL':k}</em>${it.name?`<b>${esc(it.name)}</b>`:''}<p>${esc(read(it))}</p>${it.memo?`<p class="mm">${esc(it.memo)}</p>`:''}<small>${stamp(it.at)} • ${it.made?'作成':'スキャン'}${S.cnt?` • ${it.n||1}回`:''}</small></span></button><button class="star" data-star="${esc(it.id)}" aria-pressed="${!!it.fav}" aria-label="お気に入り">${ic(STAR,'sv')}</button></div></div>`}).join('')+(a.length>300?`<p class="none">ほか${a.length-300}件は検索で出せます</p>`:'')||`<p class="none">${items.length?'あてはまる履歴はありません':'まだ履歴はありません'}</p>`;
+  $('r-sel').setAttribute('aria-pressed',selOn);const n=sel.size;$('r-del').disabled=$('r-mv').disabled=!n;$('r-star').disabled=selOn&&!n;$('r-star').setAttribute('aria-pressed',!selOn&&favOnly);$('r-star').setAttribute('aria-label',selOn?'お気に入りに入れる・はずす':'お気に入りだけ表示');$('r-eye').setAttribute('aria-pressed',!!view);$('r-out').disabled=selOn&&!n;settle(was)}
+let quick=false;$('q').oninput=()=>{quick=true;try{draw()}finally{quick=false}};
 const pop=el=>calm()||el?.animate([{transform:'scale(.4) rotate(-40deg)'},{transform:'scale(1.45) rotate(8deg)',offset:.55},{transform:'none'}],{duration:420,easing:'ease-out'});
 $('list').onclick=e=>{const st=e.target.closest('[data-star]');if(st){const it=items.find(x=>x.id===st.dataset.star);put({...it,fav:!it.fav});if(!it.fav)pop(document.querySelector(`[data-star="${CSS.escape(it.id)}"] svg`));return}const b=e.target.closest('[data-id]');if(!b)return;const id=b.dataset.id;if(selOn){sel.has(id)?sel.delete(id):sel.add(id);draw()}else show(items.find(x=>x.id===id))};
 const chosen=()=>items.filter(x=>sel.has(x.id)),endSel=()=>{selOn=false;sel.clear();draw()};
@@ -255,7 +263,11 @@ let stream=null,run=0,fails=LS('qrnote.fails')||0,multi=false,tally=new Map;
 const halt=s=>{s?.getTracks?.().forEach(t=>{t.onended=t.onmute=t.onunmute=null;t.stop()});if(s)halted=performance.now()};let halted=-1e4,asking=0,asked=null,redo=[];
 function stop(){run++;halt(stream);stream=null;const v=$('video');v.classList.remove('on');v.srcObject=null;$('prep').hidden=true}
 async function send(code){if(!S.api)return'';try{await fetch(S.api.replaceAll('{CODE}',encodeURIComponent(code)),{mode:'no-cors'});return'送信ずみ'}catch(e){return'送信できません'}}
-function runDraw(){$('run').hidden=!tally.size;$('run').innerHTML=[...tally.values()].reverse().map(v=>`<div><span>${esc(title(v.it))}</span><b>${v.n}${v.s?'　'+v.s:''}</b></div>`).join('')}
+function runDraw(){const R=$('run'),old=new Map([...R.children].map(e=>[e._k,e]));R.hidden=!tally.size;
+  for(const[t,v]of tally){let e=old.get(t);old.delete(t);if(!e){e=document.createElement('div');e._k=t;e.innerHTML='<span></span><b><number-flow></number-flow><i></i></b>';e._f=e.querySelector('number-flow');if(e._f.update){e._f.transformTiming=e._f.spinTiming={duration:280,easing:'ease-out'};e._f.opacityTiming={duration:160,easing:'ease-out'}}}
+    if(R.firstElementChild!==e&&[...tally.keys()].pop()===t||!e.isConnected)R.prepend(e);
+    e.firstElementChild.textContent=title(v.it);if(e._n!==v.n){e._n=v.n;e._f.update?e._f.update(v.n):e._f.textContent=v.n}e.querySelector('i').textContent=v.s?'　'+v.s:''}
+  old.forEach(e=>e.remove())}
 const block=(t,why='')=>{$('nocam').hidden=false;const first=t==='first';$('n-msg').textContent=first?'ボタンを押すと、カメラが始まります。':fails<2?'カメラの映像を始められませんでした。許可したあとは「もう一度ためす」を押してください。写真を撮っても読み取れます。':'ここではカメラの映像を使えません。写真を撮れば読み取れます。';if(why)$('n-msg').textContent=why;$('n-shot').innerHTML=ic('<path d="M4.5 7.5h2.8l1.5-2.5h6.4l1.5 2.5h2.8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="3.8"/>')+(first?'カメラをはじめる':'撮ってスキャン');$('n-shot').onclick=first?()=>start():()=>$('shot').click();$('n-retry').textContent=first?'写真を撮って読む':'映像をもう一度ためす';$('n-retry').onclick=first?()=>$('shot').click():()=>start()};
 /* カメラを開くのは1回だけ。前に見つけた良いレンズは覚えておき、はじめからそれで開く（途中で切りかえない） */
 const grab=safe=>navigator.mediaDevices.getUserMedia({audio:false,video:safe?{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}:{...(S.boost&&LS('qrnote.lens')?{deviceId:{ideal:LS('qrnote.lens')}}:{}),facingMode:{ideal:'environment'},width:{ideal:S.boost?3840:1920},height:{ideal:S.boost?2160:1080},frameRate:{ideal:+S.fps}}});
@@ -322,7 +334,7 @@ function openPic(p){pcur=p;$('pimg').src=purl(p,'full');const C=p.codes;$('pmark
 $('pgrid').onclick=e=>{const b=e.target.closest('[data-pic]'),p=b&&pics.find(x=>x.id===b.dataset.pic);if(p)openPic(p)};
 $('pv').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!pcur)return;const c=pcur.codes[b.dataset.c],o=items.find(x=>x.text===c.text&&!x.made);$('pv').close();if(o)show(o,'');else found([c])});$('pv').onclose=()=>{$('pimg').removeAttribute('src')};
 $('pdel').onclick=()=>{const p=pcur,i=pics.indexOf(p);$('pv').close();if(i<0)return;pics.splice(i,1);pdel(p);drawPics();toast('写真を消しました',()=>{pics.splice(i,0,p);pput(p);drawPics()})};
-$('pclear').onclick=async()=>{if(!await pick(`アプリに残した${pics.length}枚を消します`,[{v:1,label:'消す'},{v:0,label:'やめる'}]))return;pics.forEach(pdel);pics=[];drawPics()};$('padd').onclick=()=>$('photo').click();
+$('pclear').onclick=async()=>{if(!await pick(`アプリに残した${pics.length}枚を消します`,[{v:1,label:'消す'},{v:0,label:'やめる'}]))return;const old=pics;pics=[];old.forEach(pdel);drawPics();toast('写真をすべて消しました',()=>{const back=old.slice(0,MAXP-pics.length);pics=[...pics,...back];back.forEach(pput);drawPics()})};$('padd').onclick=()=>$('photo').click();
 try{const q=indexedDB.open('qrnote',1);q.onupgradeneeded=()=>q.result.createObjectStore('photos',{keyPath:'id'});q.onsuccess=()=>{pdb=q.result;const g=pstore('readonly').getAll();g.onsuccess=()=>{const have=new Set(pics.map(x=>x.id));pics.forEach(pput);pics=[...pics,...g.result.filter(x=>!have.has(x.id))].sort((a,b)=>b.at-a.at);drawPics()}}}catch(e){}
 
 /* ---- コード作成 ---- */
