@@ -246,7 +246,8 @@ const opts=(n,all)=>({formats:Object.keys(TYPES).filter(t=>all||!S.off.includes(
 let crew=null;const hire=()=>crew??=(async()=>{const mk=()=>new Promise(ok=>{let w;try{w=new Worker('scan-worker.js')}catch(e){return ok(null)}const t=setTimeout(()=>{w.terminate();ok(null)},12000),wait=new Map;let id=0;w.onerror=()=>{clearTimeout(t);wait.forEach(f=>f([]));ok(null)};
   w.onmessage=e=>{if('ready'in e.data){clearTimeout(t);ok(e.data.ready?{run:(im,o)=>new Promise(f=>{const k=++id;wait.set(k,f);setTimeout(()=>{if(wait.delete(k)){f([]);crew=null}},6000);w.postMessage({id:k,buf:im.data.buffer,w:im.width,h:im.height,o},[im.data.buffer])})}:null);return}wait.get(e.data.id)?.(e.data.r);wait.delete(e.data.id)}});
   const a=(await Promise.all([mk(),mk()])).filter(Boolean);if(a.length)return a;const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})();
-const LOOKS=[{c:1,m:1280},{c:.6,m:1280,h:1},{c:1,m:1920,h:1},{c:.34,m:1100,h:1,b:'GlobalHistogram'},{c:.6,m:900,h:1,d:1},{c:.34,m:1300,h:1}];
+/* c＝枠（正方形）のうち調べる割合、m＝調べる大きさ。1回に調べる量を増やしすぎると遅くなる（tests/speed.mjs で測る） */
+const LOOKS=[{c:1,m:960},{c:.7,m:1000,h:1},{c:1,m:1440,h:1},{c:.5,m:1080,h:1,b:'GlobalHistogram'},{c:1,m:800,h:1,d:1},{c:.45,m:1300,h:1}];
 const scan=async(cv,n,all)=>{const z=await engine(),f=Object.keys(TYPES).filter(t=>all||!S.off.includes(t)),h=all||S.boost;if(!f.length)return[];return(await z.readBarcodes(cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height),{formats:f,tryHarder:h,tryRotate:h,tryInvert:h,tryDownscale:h,maxNumberOfSymbols:n})).filter(r=>r.isValid&&r.text)};
 let ac;const wake=()=>{try{ac??=new AudioContext;if(ac.state==='suspended')ac.resume()}catch(e){}};addEventListener('pointerdown',wake,true);
 function signal(){if(S.vib)navigator.vibrate?.(60);if(S.snd&&ac)try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=1040;g.gain.setValueAtTime(.16,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.15)}catch(e){}}
@@ -261,7 +262,7 @@ async function found(rs){signal();const fk=rs.find(r=>isKey(r.text));if(fk)rs=[f
 /* ---- カメラ ---- */
 let stream=null,run=0,fails=LS('qrnote.fails')||0,multi=false,tally=new Map;
 const halt=s=>{s?.getTracks?.().forEach(t=>{t.onended=t.onmute=t.onunmute=null;t.stop()});if(s)halted=performance.now()};let halted=-1e4,asking=0,asked=null,redo=[];
-function stop(){run++;halt(stream);stream=null;const v=$('video');v.classList.remove('on');v.srcObject=null;$('prep').hidden=true}
+function stop(){run++;zoom.tr=null;halt(stream);stream=null;const v=$('video');v.classList.remove('on');v.srcObject=null;$('prep').hidden=true}
 async function send(code){if(!S.api)return'';try{await fetch(S.api.replaceAll('{CODE}',encodeURIComponent(code)),{mode:'no-cors'});return'送信ずみ'}catch(e){return'送信できません'}}
 function runDraw(){const R=$('run'),old=new Map([...R.children].map(e=>[e._k,e]));R.hidden=!tally.size;
   for(const[t,v]of tally){let e=old.get(t);old.delete(t);if(!e){e=document.createElement('div');e._k=t;e.innerHTML='<span></span><b><number-flow></number-flow><i></i></b>';e._f=e.querySelector('number-flow');if(e._f.update){e._f.transformTiming=e._f.spinTiming={duration:280,easing:'ease-out'};e._f.opacityTiming={duration:160,easing:'ease-out'}}}
@@ -279,10 +280,18 @@ const lens=async()=>{try{const d=(await navigator.mediaDevices.enumerateDevices(
 const frame=(v,ms)=>new Promise(k=>{let done=false;const end=x=>{if(done)return;done=true;clearTimeout(t);clearInterval(i);k(x)},t=setTimeout(()=>end(false),ms),c=v.currentTime,i=setInterval(()=>{if(v.videoWidth&&v.currentTime>0&&v.currentTime!==c)end(true)},50);v.requestVideoFrameCallback?.(()=>end(true))});
 async function live(v,s,ms){v.srcObject=s;v.play().catch(()=>{});if(!await frame(v,ms))return false;const tr=s.getVideoTracks()[0],t0=performance.now();let z='',at=t0;
   while(performance.now()-t0<1500){const n=[v.videoWidth,v.videoHeight,v.clientWidth,v.clientHeight,tr.getSettings?.().zoom].join();if(n!==z){z=n;at=performance.now()}else if(performance.now()-at>300)break;await nap(40)}return v.videoWidth>0}
+/* ズーム：2本指で広げる・つまむ。カメラ自身のズームを使い、使えないときは映像を大きく切り出す（読み取りも同じ範囲を見る） */
+const zoom={z:1,max:5,soft:1,tr:null,z0:1,busy:false,want:1,done:1};
+function zoomTo(z){z=Math.min(zoom.max,Math.max(1,z));if(z<1.04)z=1;zoom.z=z;const b=$('zoom');b.setAttribute('aria-pressed',z>1);b.textContent=(z>1?z.toFixed(1).replace('.0',''):2)+'倍';b.setAttribute('aria-label',z>1?`いま${b.textContent}。1倍にもどす`:'2倍にする');
+  if(!zoom.tr){zoom.soft=z;return}zoom.want=z;if(zoom.busy||z===zoom.done)return;zoom.busy=true;(async()=>{const tr=zoom.tr;try{while(zoom.tr===tr&&zoom.done!==zoom.want){const d=zoom.done=zoom.want;await tr.applyConstraints({advanced:[{zoom:zoom.z0*d}]})}}catch(e){if(zoom.tr===tr){zoom.tr=null;zoom.soft=zoom.z}}zoom.busy=false;if(zoom.tr&&zoom.tr!==tr&&zoom.z>1)zoomTo(zoom.z)})()}
+{const P=$('p-scan'),gap=e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);let g=null;
+  P.addEventListener('touchstart',e=>{g=e.touches.length===2&&$('video').classList.contains('on')?{d:Math.max(30,gap(e)),z:zoom.z}:null;if(g)lift()},{passive:true});
+  P.addEventListener('touchmove',e=>{if(g&&e.touches.length===2)zoomTo(g.z*gap(e)/g.d)},{passive:true});
+  for(const t of['touchend','touchcancel'])P.addEventListener(t,()=>g=null)}
 /* iPhoneは映像の部品を小さい状態から広げて見せることがあるので、部品は隠し、いつも画面いっぱいの板に1コマずつ描く */
-function mirror(v,me){const c=$('view');let g,last=-1;try{g=c.getContext('2d',{alpha:false})}catch(e){}if(!g){$('p-scan').classList.add('raw');return}
-  const draw=()=>{if(me!==run)return;requestAnimationFrame(draw);const W=v.videoWidth,H=v.videoHeight,k=Math.min(devicePixelRatio||1,2),w=Math.round(c.clientWidth*k),h=Math.round(c.clientHeight*k);if(!W||!w)return;const size=c.width!==w||c.height!==h;if(!size&&v.currentTime===last)return;last=v.currentTime;if(size){c.width=w;c.height=h}
-    const q=Math.max(w/W,h/H);try{g.drawImage(v,(w-W*q)/2,(h-H*q)/2,W*q,H*q)}catch(e){$('p-scan').classList.add('raw')}};draw()}
+function mirror(v,me){const c=$('view');let g,last=-1,was=1;try{g=c.getContext('2d',{alpha:false})}catch(e){}if(!g){$('p-scan').classList.add('raw');return}
+  const draw=()=>{if(me!==run)return;requestAnimationFrame(draw);const W=v.videoWidth,H=v.videoHeight,k=Math.min(devicePixelRatio||1,2),w=Math.round(c.clientWidth*k),h=Math.round(c.clientHeight*k);if(!W||!w)return;const size=c.width!==w||c.height!==h;if(!size&&v.currentTime===last&&was===zoom.soft)return;last=v.currentTime;was=zoom.soft;if(size){c.width=w;c.height=h}
+    const q=Math.max(w/W,h/H)*zoom.soft;try{g.drawImage(v,(w-W*q)/2,(h-H*q)/2,W*q,H*q)}catch(e){$('p-scan').classList.add('raw')}};draw()}
 async function start(){stop();const me=run;hire();wake();tally.clear();runDraw();const many=()=>S.stock||multi;$('multi').setAttribute('aria-pressed',multi);$('multi').hidden=S.stock;$('stockmark').hidden=!S.stock;$('nocam').hidden=$('torch').hidden=$('zoom').hidden=true;let s;$('nocam').hidden=true;$('prep').textContent='カメラを準備しています';setTimeout(()=>{if(me===run&&!$('video').classList.contains('on')&&$('nocam').hidden)$('prep').hidden=false},700);
   try{if(!navigator.mediaDevices?.getUserMedia)throw 0;LS('qrnote.asked',Date.now());const v=$('video');
     for(let i=0;;i++){let e0;s=null;asking++;try{s=await ask1(i>1)}catch(e){e0=e}finally{asking--}
@@ -296,13 +305,13 @@ async function start(){stop();const me=run;hire();wake();tally.clear();runDraw()
     const again1=()=>{if(me!==run||document.hidden)return;const n=Date.now();redo=redo.filter(x=>n-x<30000);if(redo.push(n)>3){stop();block('','カメラが何度も止まりました。少し待ってから「もう一度ためす」を押してください。');return}start()};
     tr.onended=again1;tr.onmute=()=>setTimeout(()=>{if(tr.muted)again1()},2500);
     if(cap.focusMode?.includes?.('continuous'))tr.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
-    let lit=false,big=false;$('torch').hidden=!cap.torch;$('torch').setAttribute('aria-pressed',false);$('torch').onclick=()=>{lit=!lit;$('torch').setAttribute('aria-pressed',lit);tr.applyConstraints({advanced:[{torch:lit}]}).catch(()=>{})};
-    const z0=tr.getSettings?.().zoom||1;$('zoom').hidden=!(cap.zoom&&cap.zoom.max>=z0*2);$('zoom').setAttribute('aria-pressed',false);$('zoom').onclick=()=>{big=!big;$('zoom').setAttribute('aria-pressed',big);tr.applyConstraints({advanced:[{zoom:z0*(big?2:1)}]}).catch(()=>{})};
+    let lit=false;$('torch').hidden=!cap.torch;$('torch').setAttribute('aria-pressed',false);$('torch').onclick=()=>{lit=!lit;$('torch').setAttribute('aria-pressed',lit);tr.applyConstraints({advanced:[{torch:lit}]}).catch(()=>{})};
+    const z0=tr.getSettings?.().zoom||1,own=cap.zoom?.max>=z0*2;Object.assign(zoom,{tr:own?tr:null,z0,soft:1,want:1,done:1,max:own?Math.min(cap.zoom.max/z0,8):5});zoomTo(1);$('zoom').hidden=false;$('zoom').onclick=()=>zoomTo(zoom.z>1?1:2);
     mirror(v,me);$('prep').hidden=true;requestAnimationFrame(()=>{if(me===run)v.classList.add('on')});
     const team=await Promise.race([hire(),new Promise(r=>setTimeout(r,6000)).then(async()=>{const z=await engine();return[{run:async(im,o)=>(await z.readBarcodes(im,o)).filter(r=>r.isValid&&r.text)}]})]),last=new Map;let turn=0;
     const work=async w=>{const cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
       while(me===run){const W=v.videoWidth,H=v.videoHeight;if(!W){await new Promise(r=>setTimeout(r,40));continue}
-        const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],sq=Math.min(W,H),q=Math.min(sq,L.c===1?sq:Math.max(W,H)*L.c),cw=q,ch=q,k=Math.min(L.c<.5?2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
+        const L=S.boost?LOOKS[turn++%LOOKS.length]:LOOKS[0],q=Math.min(W,H)/zoom.soft*L.c,cw=q,ch=q,k=Math.min(L.c/zoom.soft<.5?zoom.soft>1?3:2:1,L.m/Math.max(cw,ch));cv.width=cw*k|0;cv.height=ch*k|0;g.drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
         const r=await w.run(g.getImageData(0,0,cv.width,cv.height),{...opts(many()?8:1),tryHarder:!!L.h,tryRotate:!!L.h||L.c===1&&S.boost,tryInvert:!!L.h,tryDownscale:true,tryDenoise:!!L.d,binarizer:L.b||'LocalAverage'});if(me!==run)return;
         const fk=many()&&r.find(x=>isKey(x.text));if(fk){stop();await go('');found([fk]);return}
         if(r.length&&!many()){stop();await go('');found(r);return}
@@ -483,7 +492,7 @@ let again=false,left=0;
   if(app){let ts=[];const soon=()=>{ts.forEach(clearTimeout);ts=[0,120,400,900,1600].map(t=>setTimeout(check,t))};for(const e of['resize','pageshow','orientationchange','focusout'])addEventListener(e,soon);visualViewport?.addEventListener('resize',soon);document.addEventListener('visibilitychange',soon);document.addEventListener('close',soon,true);setInterval(check,1500);soon()}
   document.addEventListener('click',e=>{if(e.target.closest('[data-go=about]'))setTimeout(()=>{const o=rec.get(innerWidth);$('dim').textContent=`画面 ${innerWidth}×${innerHeight}`+(o?`（最大${o.h}・${o.l}）`:'')},300)})}
 
-/* ホームの白いシート：上へスワイプでさっき読み取ったコードを出し、下へスワイプでしまう。履歴と結果は下へスワイプでとじる */
+/* ホームの白いシート：上へスワイプでさっき読み取ったコードを出し、下へスワイプでしまう。結果は下へスワイプでとじる */
 {const B=$('base'),E=$('last'),EZ='cubic-bezier(.2,.8,.2,1)';let g=null,eat=false;
   const fold=p=>{const gap=parseFloat(getComputedStyle(B).rowGap)||0;E.style.cssText=p?`height:${g.h*(1-p)}px;margin-top:${-gap*p}px;opacity:${Math.max(0,1-p*1.3)};overflow:hidden;border-width:${1-p}px`:''},rise=y=>B.style.transform=y?`translateY(${y}px)`:'';
   const slide=(el,a,b,ms)=>calm()?Promise.resolve():el.animate([{transform:a},{transform:b}],{duration:ms,easing:EZ}).finished.catch(()=>{});
@@ -501,12 +510,6 @@ let again=false,left=0;
     else if(ok&&g.d<-40&&!g.h){g=null;await grow();return}
     g=null};
   B.addEventListener('pointerup',done);B.addEventListener('pointercancel',done);B.addEventListener('click',e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
-  /* 履歴：上の色の部分、または一覧のいちばん上で下へ */
-  const P=$('p-log');let h=null;const move1=y=>P.style.transform=y?`translateY(${y}px)`:'';
-  P.addEventListener('touchstart',e=>{const t=e.touches[0],inL=$('list').contains(e.target);h=e.touches.length>1||wide()||selOn||$('tools').contains(e.target)||inL&&$('list').scrollTop>0?null:{x:t.clientX,y:t.clientY,t:e.timeStamp,inL,d:0}},{passive:true});
-  P.addEventListener('touchmove',e=>{if(!h)return;const t=e.touches[0],dx=t.clientX-h.x,dy=t.clientY-h.y;if(!h.on){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)||dy<-8){h=null;return}if(dy<10)return;h.on=true;lift()}h.d=dy;if(!h.inL)move1(Math.max(0,dy))},{passive:true});
-  const end=async e=>{const q=h;h=null;if(!q?.on)return;const v=q.d/Math.max(1,e.timeStamp-q.t),y=q.inL?0:Math.max(0,q.d);if(e.type==='touchend'&&(q.d>110||!q.inL&&q.d>40&&v>.5)){await slide(P,`translateY(${y}px)`,'translateY(100%)',210);await go('')}else await slide(P,`translateY(${y}px)`,'none',170);move1(0)};
-  P.addEventListener('touchend',end);P.addEventListener('touchcancel',end);
   /* スキャン結果のシート：上の部分を下へ */
   const D=$('sheet'),H=D.querySelector('.dt');let k=null;H.addEventListener('pointerdown',e=>{if(e.isPrimary&&!e.target.closest('button'))k={y:e.clientY,t:e.timeStamp,p:e.pointerId,d:0};if(k)try{H.setPointerCapture(k.p)}catch(x){}});
   H.addEventListener('pointermove',e=>{if(k&&e.pointerId===k.p){k.d=Math.max(0,e.clientY-k.y);D.style.transform=k.d?`translateY(${k.d}px)`:''}});
