@@ -479,6 +479,20 @@ async function go(p){if((p==='log'||p==='photo')&&!await unlock())return;if(p!==
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go);if(e.target.closest('[data-close]'))go('')});$('b-make').onclick=()=>{if(mk.done){const{fg,bg,ey,pal,shape,eyes}=mk;mk={...PLAIN,fg,bg,ey,pal,shape,eyes,k:'リンク',v:{sec:'WPA'},lin:'Code128',zip:false,pw:'',name:'',src:null,ed:false,done:false};form()}setStep(0);go('make')};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pane&&!document.querySelector('dialog[open]'))go('')});let ww=wide();addEventListener('resize',()=>{if(ww!==wide()){ww=wide();if(!pane||pane==='log')go(ww?'':pane)}});
 let again=false,left=0;
+/* iPhone Duoのホーム画面アプリは、幅が74ptほどにつぶれて渡されることがある（ふつうは377pt）。
+   iPhoneで300ptより狭くなることはないので、気づいたら ①測り直させる ②幅を数字で伝える ③高さも数字で伝える の順に直す。
+   数字で伝えたあとに開閉や回転があったら、ふつうの伝え方に戻して確かめる */
+const slim={low:300,now:()=>document.documentElement.clientWidth,get bad(){return slim.on&&slim.now()<slim.low},on:(navigator.standalone===true||matchMedia('(display-mode:standalone)').matches)&&/iPhone/.test(navigator.userAgent)};
+if(slim.on){const M=document.querySelector('meta[name=viewport]'),base=M.content,tail=base.replace('width=device-width',''),D=document.documentElement;let busy=false,fixed=false,quiet=0,tries=0;
+  const size=()=>{const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),duo=a===466&&b===678,side=/^landscape/.test(screen.orientation?.type||'')||Math.abs(window.orientation||0)===90;return side?[duo?604:Math.max(b,480),a]:[duo?377:Math.max(a,320),b]};
+  const put=async c=>{M.content=c;void D.offsetWidth;for(let i=0;i<6;i++){await new Promise(k=>setTimeout(k,40));if(!slim.bad)return true}return false};
+  const mend=async()=>{if(busy||document.hidden||!slim.bad)return;if(tries>=5)return;busy=true;tries++;const from=slim.now(),[w,h]=size();let how=0;
+    if(await put(base+',viewport-fit=auto'))how=1;else if(await put('width='+w+tail))how=2;else if(await put(`width=${w},height=${h}`+tail))how=3;
+    else M.content=base;fixed=how>1;if(how)tries=0;const o=LS('qrnote.slim')||{n:0};LS('qrnote.slim',{n:o.n+1,from,to:slim.now(),how});quiet=performance.now()+900;busy=false;if(how)dispatchEvent(new Event('resize'))};
+  const look1=async real=>{if(busy)return;if(slim.bad)return mend();if(real&&fixed&&performance.now()>quiet&&!document.hidden){busy=true;fixed=false;const ok=await put(base);busy=false;quiet=performance.now()+900;if(!ok||slim.bad)mend()}};
+  const again2=()=>{if(busy||performance.now()<quiet)return;tries=0;look1(true)};
+  for(const e of['resize','orientationchange','pageshow'])addEventListener(e,()=>again2());document.addEventListener('visibilitychange',()=>again2());new ResizeObserver(()=>look1()).observe(D);setInterval(look1,1000);look1()}
+
 /* iPhoneのホーム画面アプリは、キーボードやリンクのあとに画面の高さが縮んだまま戻らないことがある。
    いちばん高かったときを覚えておき、縮んだら測り直させ、それでも戻らなければその高さで描く */
 {const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches,R=document.documentElement,rec=new Map,typing=()=>/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'')&&!/^(checkbox|radio|range|color|file)$/.test(document.activeElement.type);let was='';
@@ -486,11 +500,11 @@ let again=false,left=0;
      iPadは複数ウインドウで本当に小さくなるので、100lvhも変わったら記録しなおす */
   const pad=/iPad/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
   const set=(h,gap)=>{const v=h?h+'px|'+gap:'';if(v===was)return;was=v;if(h){R.style.setProperty('--h',h+'px');R.style.setProperty('--gap',gap+'px')}else{R.style.removeProperty('--h');R.style.removeProperty('--gap')}};
-  const check=()=>{if(document.hidden||typing())return;if(scrollX||scrollY||visualViewport?.offsetTop>0)scrollTo(0,0);const w=innerWidth,l=$('lvh').offsetHeight;let o=rec.get(w);if(!o||pad&&Math.abs(o.l-l)>2)rec.set(w,o={h:0,l,fix:false,g:0});o.h=Math.max(o.h,innerHeight);
+  const check=()=>{if(document.hidden||typing()||slim.bad)return;if(scrollX||scrollY||visualViewport?.offsetTop>0)scrollTo(0,0);const w=innerWidth,l=$('lvh').offsetHeight;let o=rec.get(w);if(!o||pad&&Math.abs(o.l-l)>2)rec.set(w,o={h:0,l,fix:false,g:0});o.h=Math.max(o.h,innerHeight);
     let gap=o.h-innerHeight;if(gap>4&&gap<220&&gap!==o.g){o.g=gap;const H=$('home'),d=H.style.display;H.style.display='none';void H.offsetHeight;H.style.display=d;void H.offsetHeight;gap=o.h-innerHeight}
     if(gap<=4)gap=o.g=0;if(gap>=220){set(0,0);return}if(gap)o.fix=true;set(o.fix?o.h:0,gap)};
   if(app){let ts=[];const soon=()=>{ts.forEach(clearTimeout);ts=[0,120,400,900,1600].map(t=>setTimeout(check,t))};for(const e of['resize','pageshow','orientationchange','focusout'])addEventListener(e,soon);visualViewport?.addEventListener('resize',soon);document.addEventListener('visibilitychange',soon);document.addEventListener('close',soon,true);setInterval(check,1500);soon()}
-  document.addEventListener('click',e=>{if(e.target.closest('[data-go=about]'))setTimeout(()=>{const o=rec.get(innerWidth);$('dim').textContent=`画面 ${innerWidth}×${innerHeight}`+(o?`（最大${o.h}・${o.l}）`:'')},300)})}
+  document.addEventListener('click',e=>{if(e.target.closest('[data-go=about]'))setTimeout(()=>{const o=rec.get(innerWidth);$('dim').textContent=`画面 ${innerWidth}×${innerHeight}`+(o?`（最大${o.h}・${o.l}）`:'')+(LS('qrnote.slim')?(q=>`　幅の直し ${q.n}回（${q.from}→${q.to}・${q.how||'×'}）`)(LS('qrnote.slim')):'')},300)})}
 
 /* ホームの白いシート：上へスワイプでさっき読み取ったコードを出し、下へスワイプでしまう。結果は下へスワイプでとじる */
 {const B=$('base'),E=$('last'),EZ='cubic-bezier(.2,.8,.2,1)';let g=null,eat=false;
